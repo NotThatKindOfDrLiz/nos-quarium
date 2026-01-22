@@ -38,25 +38,56 @@ export function AquariumCanvas({
     const updateFish = () => {
       setLocalFish((prevFish) => {
         const newFish = prevFish.map((f) => {
-          let { x, y, velocityX, velocityY, direction } = f;
+          let { x, y, velocityX, velocityY, direction, species } = f;
 
-          // Update position
-          x += velocityX;
-          y += velocityY;
+          // Bottom-dwelling creatures (crabs, lobsters, starfish) stay on the bottom
+          const isBottomDweller = species === 'crab' || species === 'lobster' || species === 'starfish';
+          
+          if (isBottomDweller) {
+            // Keep on the bottom with horizontal movement only
+            const bottomY = canvas.height - 40;
+            y = bottomY;
+            velocityY = 0;
+            
+            // Update horizontal position
+            x += velocityX;
+            
+            // Bounce off walls
+            if (x <= 0 || x >= canvas.width - 50) {
+              velocityX = -velocityX;
+              direction = velocityX > 0 ? 'right' : 'left';
+            }
+            
+            // Occasional direction changes
+            if (Math.random() < 0.01) {
+              velocityX = (Math.random() - 0.5) * 2;
+              direction = velocityX > 0 ? 'right' : 'left';
+            }
+            
+            // Starfish barely move
+            if (species === 'starfish') {
+              velocityX *= 0.3;
+            }
+          } else {
+            // Swimming fish - normal behavior
+            // Update position
+            x += velocityX;
+            y += velocityY;
 
-          // Bounce off walls
-          if (x <= 0 || x >= canvas.width - 40) {
-            velocityX = -velocityX;
-            direction = velocityX > 0 ? 'right' : 'left';
-          }
-          if (y <= 0 || y >= canvas.height - 30) {
-            velocityY = -velocityY;
-          }
+            // Bounce off walls
+            if (x <= 0 || x >= canvas.width - 40) {
+              velocityX = -velocityX;
+              direction = velocityX > 0 ? 'right' : 'left';
+            }
+            if (y <= 0 || y >= canvas.height - 30) {
+              velocityY = -velocityY;
+            }
 
-          // Random direction changes
-          if (Math.random() < 0.01) {
-            velocityY += (Math.random() - 0.5) * 0.5;
-            velocityY = Math.max(-1, Math.min(1, velocityY));
+            // Random direction changes
+            if (Math.random() < 0.01) {
+              velocityY += (Math.random() - 0.5) * 0.5;
+              velocityY = Math.max(-1, Math.min(1, velocityY));
+            }
           }
 
           return { ...f, x, y, velocityX, velocityY, direction };
@@ -215,6 +246,15 @@ function drawFish(ctx: CanvasRenderingContext2D, fish: Fish) {
       break;
     case 'koi':
       drawKoi(ctx, color);
+      break;
+    case 'crab':
+      drawCrab(ctx, color);
+      break;
+    case 'lobster':
+      drawLobster(ctx, color);
+      break;
+    case 'starfish':
+      drawStarfish(ctx, color);
       break;
   }
 
@@ -677,5 +717,212 @@ function drawStatue(ctx: CanvasRenderingContext2D) {
   // Top
   ctx.beginPath();
   ctx.arc(0, -40, 10, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawCrab(ctx: CanvasRenderingContext2D, color: string) {
+  // Body
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 20, 15, 0, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Left claw
+  ctx.beginPath();
+  ctx.ellipse(-25, -8, 8, 6, -0.3, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.stroke();
+  
+  // Left claw pincer
+  ctx.beginPath();
+  ctx.moveTo(-30, -8);
+  ctx.lineTo(-35, -12);
+  ctx.lineTo(-30, -4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Right claw
+  ctx.beginPath();
+  ctx.ellipse(25, -8, 8, 6, 0.3, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.stroke();
+  
+  // Right claw pincer
+  ctx.beginPath();
+  ctx.moveTo(30, -8);
+  ctx.lineTo(35, -12);
+  ctx.lineTo(30, -4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Legs (left side)
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(-10 + i * 3, 10);
+    ctx.lineTo(-15 + i * 3, 20);
+    ctx.stroke();
+  }
+
+  // Legs (right side)
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(2 + i * 3, 10);
+    ctx.lineTo(7 + i * 3, 20);
+    ctx.stroke();
+  }
+
+  // Eyes
+  ctx.fillStyle = 'white';
+  ctx.beginPath();
+  ctx.arc(-8, -10, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(8, -10, 3, 0, Math.PI * 2);
+  ctx.fill();
+  
+  ctx.fillStyle = 'black';
+  ctx.beginPath();
+  ctx.arc(-8, -10, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(8, -10, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawLobster(ctx: CanvasRenderingContext2D, color: string) {
+  // Body segments
+  ctx.fillStyle = color;
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
+  ctx.lineWidth = 1;
+  
+  // Main body
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 30, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  
+  // Tail segments
+  for (let i = 1; i <= 3; i++) {
+    ctx.beginPath();
+    ctx.ellipse(-30 - i * 10, 0, 8 - i, 10 - i, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  
+  // Tail fan
+  ctx.beginPath();
+  ctx.moveTo(-60, 0);
+  ctx.lineTo(-70, -8);
+  ctx.lineTo(-68, 0);
+  ctx.lineTo(-70, 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Large claws
+  // Left claw
+  ctx.beginPath();
+  ctx.ellipse(-35, -15, 12, 8, -0.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  
+  ctx.beginPath();
+  ctx.moveTo(-42, -15);
+  ctx.lineTo(-50, -20);
+  ctx.lineTo(-45, -12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Right claw (smaller)
+  ctx.beginPath();
+  ctx.ellipse(-35, 15, 10, 6, 0.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  
+  ctx.beginPath();
+  ctx.moveTo(-40, 15);
+  ctx.lineTo(-48, 18);
+  ctx.lineTo(-42, 12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Antennae
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(25, -5);
+  ctx.quadraticCurveTo(35, -10, 45, -15);
+  ctx.stroke();
+  
+  ctx.beginPath();
+  ctx.moveTo(25, 5);
+  ctx.quadraticCurveTo(35, 10, 45, 15);
+  ctx.stroke();
+
+  // Eyes
+  ctx.fillStyle = 'black';
+  ctx.beginPath();
+  ctx.arc(20, -5, 2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(20, 5, 2, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawStarfish(ctx: CanvasRenderingContext2D, color: string) {
+  const arms = 5;
+  const outerRadius = 25;
+  const innerRadius = 10;
+
+  ctx.fillStyle = color;
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
+  ctx.lineWidth = 1;
+
+  // Draw star shape
+  ctx.beginPath();
+  for (let i = 0; i < arms * 2; i++) {
+    const radius = i % 2 === 0 ? outerRadius : innerRadius;
+    const angle = (Math.PI * i) / arms;
+    const x = Math.cos(angle) * radius;
+    const y = Math.sin(angle) * radius;
+    
+    if (i === 0) {
+      ctx.moveTo(x, y);
+    } else {
+      ctx.lineTo(x, y);
+    }
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Add texture dots
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+  for (let i = 0; i < 15; i++) {
+    const angle = (Math.PI * 2 * i) / 15;
+    const distance = 5 + Math.random() * 10;
+    const x = Math.cos(angle) * distance;
+    const y = Math.sin(angle) * distance;
+    
+    ctx.beginPath();
+    ctx.arc(x, y, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Center
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+  ctx.beginPath();
+  ctx.arc(0, 0, 5, 0, Math.PI * 2);
   ctx.fill();
 }

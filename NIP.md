@@ -40,7 +40,7 @@ The `content` field contains a JSON object with the following structure:
   "fish": [
     {
       "id": "string",
-      "species": "tropical" | "goldfish" | "angelfish" | "clownfish" | "beta" | "guppy" | "neon" | "koi",
+      "species": "tropical" | "goldfish" | "angelfish" | "clownfish" | "beta" | "guppy" | "neon" | "koi" | "crab" | "lobster" | "starfish",
       "color": "string", // HSL color value
       "size": number,
       "x": number,
@@ -125,6 +125,16 @@ const events = await nostr.query([{
 - All position and velocity values are in pixels/frame
 - Colors use HSL format for consistent color representation
 - The application handles all animation client-side; only the configuration is stored
+
+### Species Behavior
+
+Different species have unique behaviors in the aquarium:
+
+**Swimming Fish**: Tropical, goldfish, angelfish, clownfish, beta, guppy, neon tetra, and koi swim freely throughout the aquarium with random directional changes and vertical movement.
+
+**Bottom-Dwelling Creatures**: Crabs and lobsters stay on the aquarium floor and move horizontally. They have realistic side-to-side walking animations and occasionally change direction.
+
+**Stationary Creatures**: Starfish remain mostly stationary on the bottom, with very minimal movement to simulate natural behavior.
 
 ## Future Extensions
 

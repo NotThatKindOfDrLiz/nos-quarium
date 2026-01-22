@@ -19,7 +19,10 @@ export type FishSpecies =
   | 'beta'
   | 'guppy'
   | 'neon'
-  | 'koi';
+  | 'koi'
+  | 'crab'
+  | 'lobster'
+  | 'starfish';
 
 export type FishAccessory =
   | 'none'

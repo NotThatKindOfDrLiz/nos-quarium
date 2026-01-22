@@ -23,6 +23,9 @@ const SPECIES_OPTIONS: { value: FishSpecies; label: string; emoji: string }[] = 
   { value: 'guppy', label: 'Guppy', emoji: '🐠' },
   { value: 'neon', label: 'Neon Tetra', emoji: '🐟' },
   { value: 'koi', label: 'Koi', emoji: '🐟' },
+  { value: 'crab', label: 'Crab', emoji: '🦀' },
+  { value: 'lobster', label: 'Lobster', emoji: '🦞' },
+  { value: 'starfish', label: 'Starfish', emoji: '⭐' },
 ];
 
 const PRESET_COLORS = [
@@ -41,15 +44,20 @@ export function FishCustomizer({ fish, onAddFish, onRemoveFish, onUpdateFish }: 
   const [newFishColor, setNewFishColor] = useState(PRESET_COLORS[0].value);
 
   const handleAddFish = () => {
+    // Bottom-dwelling creatures start at the bottom
+    const isBottomDweller = newFishSpecies === 'crab' || newFishSpecies === 'lobster' || newFishSpecies === 'starfish';
+    const startY = isBottomDweller ? 560 : 300;
+    const startVelocityY = isBottomDweller ? 0 : (Math.random() - 0.5) * 2;
+    
     const newFish: Fish = {
       id: Math.random().toString(36).substr(2, 9),
       species: newFishSpecies,
       color: newFishColor,
       size: 1,
-      x: 400,
-      y: 300,
+      x: 200 + Math.random() * 400,
+      y: startY,
       velocityX: (Math.random() - 0.5) * 3,
-      velocityY: (Math.random() - 0.5) * 2,
+      velocityY: startVelocityY,
       direction: Math.random() > 0.5 ? 'right' : 'left',
     };
     onAddFish(newFish);
