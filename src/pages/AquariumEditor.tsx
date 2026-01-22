@@ -26,7 +26,7 @@ export default function AquariumEditor() {
 
   const { user } = useCurrentUser();
   const { data: savedAquarium, isLoading } = useUserAquarium(user?.pubkey);
-  const { saveAquarium, isSaving, isSuccess } = useSaveAquarium();
+  const { saveAquarium, isSaving, isSuccess, isError, error } = useSaveAquarium();
   const { toast } = useToast();
 
   const [aquariumName, setAquariumName] = useState('My Aquarium');
@@ -53,6 +53,18 @@ export default function AquariumEditor() {
       });
     }
   }, [isSuccess, toast]);
+
+  // Show error toast when save fails
+  useEffect(() => {
+    if (isError) {
+      console.error('Save error:', error);
+      toast({
+        title: 'Failed to Save',
+        description: error?.message || 'Could not save your aquarium. Please try again.',
+        variant: 'destructive',
+      });
+    }
+  }, [isError, error, toast]);
 
   const handleAddFish = (newFish: Fish) => {
     setFish([...fish, newFish]);
@@ -84,6 +96,8 @@ export default function AquariumEditor() {
       return;
     }
 
+    console.log('Saving aquarium...', { fish: fish.length, decorations: decorations.length, background });
+
     const aquariumData: AquariumData = {
       name: aquariumName,
       fish,
@@ -91,7 +105,17 @@ export default function AquariumEditor() {
       background,
     };
 
-    saveAquarium(aquariumData);
+    try {
+      saveAquarium(aquariumData);
+      console.log('Save initiated');
+    } catch (err) {
+      console.error('Save failed:', err);
+      toast({
+        title: 'Error',
+        description: 'An error occurred while saving.',
+        variant: 'destructive',
+      });
+    }
   };
 
   if (isLoading) {
@@ -151,9 +175,10 @@ export default function AquariumEditor() {
                     disabled={!user || isSaving}
                     className="gap-2"
                     size="lg"
+                    variant={!user ? 'outline' : 'default'}
                   >
                     <Save className="h-4 w-4" />
-                    {isSaving ? 'Saving...' : 'Save to Nostr'}
+                    {isSaving ? 'Saving...' : !user ? 'Login to Save' : 'Save to Nostr'}
                   </Button>
                 </div>
               </CardHeader>
