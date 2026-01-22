@@ -1,9 +1,11 @@
 import { useNostrPublish } from '@/hooks/useNostrPublish';
+import { useQueryClient } from '@tanstack/react-query';
 import { AquariumData } from '@/types/aquarium';
 
 const AQUARIUM_KIND = 32729;
 
 export function useSaveAquarium() {
+  const queryClient = useQueryClient();
   const { mutate, mutateAsync, isPending, isSuccess, isError, error } = useNostrPublish();
 
   const saveAquarium = (data: AquariumData) => {
@@ -27,11 +29,20 @@ export function useSaveAquarium() {
       background: data.background,
     });
 
-    mutate({
-      kind: AQUARIUM_KIND,
-      content,
-      tags,
-    });
+    mutate(
+      {
+        kind: AQUARIUM_KIND,
+        content,
+        tags,
+      },
+      {
+        onSuccess: () => {
+          // Invalidate aquarium queries to refresh data
+          queryClient.invalidateQueries({ queryKey: ['aquarium'] });
+          queryClient.invalidateQueries({ queryKey: ['aquariums'] });
+        },
+      }
+    );
   };
 
   const saveAquariumAsync = async (data: AquariumData) => {

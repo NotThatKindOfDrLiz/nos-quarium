@@ -87,7 +87,10 @@ export default function AquariumEditor() {
   };
 
   const handleSave = () => {
+    console.log('Save button clicked!', { hasUser: !!user, userPubkey: user?.pubkey });
+    
     if (!user) {
+      console.log('No user found, showing login toast');
       toast({
         title: 'Login Required',
         description: 'Please login to save your aquarium.',
@@ -96,7 +99,12 @@ export default function AquariumEditor() {
       return;
     }
 
-    console.log('Saving aquarium...', { fish: fish.length, decorations: decorations.length, background });
+    console.log('Saving aquarium...', { 
+      name: aquariumName,
+      fish: fish.length, 
+      decorations: decorations.length, 
+      background 
+    });
 
     const aquariumData: AquariumData = {
       name: aquariumName,
@@ -107,9 +115,9 @@ export default function AquariumEditor() {
 
     try {
       saveAquarium(aquariumData);
-      console.log('Save initiated');
+      console.log('Save function called successfully');
     } catch (err) {
-      console.error('Save failed:', err);
+      console.error('Save failed with exception:', err);
       toast({
         title: 'Error',
         description: 'An error occurred while saving.',
@@ -170,16 +178,23 @@ export default function AquariumEditor() {
                     <CardTitle>Your Aquarium</CardTitle>
                     <CardDescription>Watch your fish swim in real-time</CardDescription>
                   </div>
-                  <Button
-                    onClick={handleSave}
-                    disabled={!user || isSaving}
-                    className="gap-2"
-                    size="lg"
-                    variant={!user ? 'outline' : 'default'}
-                  >
-                    <Save className="h-4 w-4" />
-                    {isSaving ? 'Saving...' : !user ? 'Login to Save' : 'Save to Nostr'}
-                  </Button>
+                  <div className="flex flex-col items-end gap-2">
+                    <Button
+                      onClick={handleSave}
+                      disabled={!user || isSaving}
+                      className="gap-2"
+                      size="lg"
+                      variant={!user ? 'outline' : 'default'}
+                    >
+                      <Save className="h-4 w-4" />
+                      {isSaving ? 'Saving...' : !user ? 'Login to Save' : 'Save to Nostr'}
+                    </Button>
+                    {user && (
+                      <span className="text-xs text-muted-foreground">
+                        Logged in as {user.pubkey.slice(0, 8)}...
+                      </span>
+                    )}
+                  </div>
                 </div>
               </CardHeader>
               <CardContent>
