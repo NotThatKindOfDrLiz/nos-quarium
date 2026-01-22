@@ -610,113 +610,792 @@ function drawDecoration(ctx: CanvasRenderingContext2D, decoration: Decoration) {
 }
 
 function drawCastle(ctx: CanvasRenderingContext2D) {
-  ctx.fillStyle = '#8B7355';
-  ctx.fillRect(-30, -40, 60, 40);
-  ctx.fillRect(-20, -60, 15, 20);
-  ctx.fillRect(5, -60, 15, 20);
+  const stoneColor = '#8B7355';
   
-  // Windows
-  ctx.fillStyle = '#4a5568';
-  ctx.fillRect(-15, -30, 8, 10);
-  ctx.fillRect(7, -30, 8, 10);
+  // Shadow
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+  ctx.fillRect(-32, 2, 64, 6);
+  
+  // Main castle body with gradient
+  const bodyGradient = ctx.createLinearGradient(-30, -40, 30, 0);
+  bodyGradient.addColorStop(0, lightenColor(stoneColor, 15));
+  bodyGradient.addColorStop(0.5, stoneColor);
+  bodyGradient.addColorStop(1, darkenColor(stoneColor, 20));
+  
+  ctx.fillStyle = bodyGradient;
+  ctx.fillRect(-30, -40, 60, 40);
+  ctx.strokeStyle = darkenColor(stoneColor, 30);
+  ctx.lineWidth = 2;
+  ctx.strokeRect(-30, -40, 60, 40);
+  
+  // Stone texture
+  ctx.globalAlpha = 0.15;
+  ctx.fillStyle = darkenColor(stoneColor, 25);
+  for (let i = 0; i < 15; i++) {
+    const x = -25 + Math.random() * 50;
+    const y = -35 + Math.random() * 35;
+    ctx.fillRect(x, y, 4 + Math.random() * 6, 3 + Math.random() * 4);
+  }
+  ctx.globalAlpha = 1;
+  
+  // Left tower
+  const leftTowerGrad = ctx.createLinearGradient(-20, -60, -12, -40);
+  leftTowerGrad.addColorStop(0, lightenColor(stoneColor, 10));
+  leftTowerGrad.addColorStop(1, darkenColor(stoneColor, 15));
+  
+  ctx.fillStyle = leftTowerGrad;
+  ctx.fillRect(-20, -60, 15, 20);
+  ctx.strokeStyle = darkenColor(stoneColor, 30);
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(-20, -60, 15, 20);
+  
+  // Left tower battlements
+  for (let i = 0; i < 3; i++) {
+    ctx.fillRect(-19 + i * 6, -64, 4, 4);
+  }
+  
+  // Right tower
+  const rightTowerGrad = ctx.createLinearGradient(5, -60, 13, -40);
+  rightTowerGrad.addColorStop(0, lightenColor(stoneColor, 10));
+  rightTowerGrad.addColorStop(1, darkenColor(stoneColor, 15));
+  
+  ctx.fillStyle = rightTowerGrad;
+  ctx.fillRect(5, -60, 15, 20);
+  ctx.strokeStyle = darkenColor(stoneColor, 30);
+  ctx.strokeRect(5, -60, 15, 20);
+  
+  // Right tower battlements
+  for (let i = 0; i < 3; i++) {
+    ctx.fillRect(6 + i * 6, -64, 4, 4);
+  }
+  
+  // Door archway
+  ctx.fillStyle = '#1a1a1a';
+  ctx.beginPath();
+  ctx.arc(0, -10, 8, 0, Math.PI);
+  ctx.lineTo(-8, 0);
+  ctx.lineTo(8, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = darkenColor(stoneColor, 40);
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  
+  // Door detail
+  ctx.strokeStyle = '#3a3a3a';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, -10);
+  ctx.lineTo(0, 0);
+  ctx.stroke();
+  
+  // Windows with depth
+  const drawWindow = (x: number, y: number) => {
+    // Window recess (shadow)
+    ctx.fillStyle = '#2a2a2a';
+    ctx.fillRect(x, y, 8, 10);
+    
+    // Window frame
+    ctx.strokeStyle = darkenColor(stoneColor, 35);
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, 8, 10);
+    
+    // Window cross
+    ctx.beginPath();
+    ctx.moveTo(x + 4, y);
+    ctx.lineTo(x + 4, y + 10);
+    ctx.moveTo(x, y + 5);
+    ctx.lineTo(x + 8, y + 5);
+    ctx.stroke();
+    
+    // Glow from inside
+    ctx.fillStyle = 'rgba(255, 220, 150, 0.4)';
+    ctx.fillRect(x + 1, y + 1, 3, 4);
+    ctx.fillRect(x + 4, y + 1, 3, 4);
+  };
+  
+  drawWindow(-15, -30);
+  drawWindow(7, -30);
+  drawWindow(-10, -52);
+  drawWindow(10, -52);
+  
+  // Flags on towers
+  const drawFlag = (x: number, y: number) => {
+    // Pole
+    ctx.strokeStyle = '#444';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x, y - 12);
+    ctx.stroke();
+    
+    // Flag
+    ctx.fillStyle = '#c41e3a';
+    ctx.beginPath();
+    ctx.moveTo(x, y - 12);
+    ctx.lineTo(x + 8, y - 9);
+    ctx.lineTo(x, y - 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#8b0000';
+    ctx.lineWidth = 0.5;
+    ctx.stroke();
+  };
+  
+  drawFlag(-12.5, -64);
+  drawFlag(12.5, -64);
 }
 
 function drawTreasure(ctx: CanvasRenderingContext2D) {
-  ctx.fillStyle = '#d4af37';
+  // Shadow
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+  ctx.fillRect(-22, 2, 44, 4);
+  
+  // Chest base with wood grain
+  const chestGradient = ctx.createLinearGradient(-20, -15, 20, 0);
+  chestGradient.addColorStop(0, '#6b4423');
+  chestGradient.addColorStop(0.5, '#8b5a2b');
+  chestGradient.addColorStop(1, '#6b4423');
+  
+  ctx.fillStyle = chestGradient;
   ctx.fillRect(-20, -15, 40, 15);
+  ctx.strokeStyle = '#4a2f1a';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(-20, -15, 40, 15);
+  
+  // Wood planks
+  ctx.strokeStyle = '#5a3a1a';
+  ctx.lineWidth = 1;
+  for (let i = -15; i < 15; i += 8) {
+    ctx.beginPath();
+    ctx.moveTo(i, -15);
+    ctx.lineTo(i, 0);
+    ctx.stroke();
+  }
+  
+  // Chest lid with gradient
+  const lidGradient = ctx.createRadialGradient(0, -20, 0, 0, -15, 25);
+  lidGradient.addColorStop(0, lightenColor('#8b5a2b', 20));
+  lidGradient.addColorStop(0.6, '#8b5a2b');
+  lidGradient.addColorStop(1, darkenColor('#8b5a2b', 20));
+  
+  ctx.fillStyle = lidGradient;
   ctx.beginPath();
   ctx.arc(0, -15, 20, Math.PI, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#4a2f1a';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  
+  // Lid wood grain
+  for (let i = -3; i <= 3; i++) {
+    ctx.strokeStyle = '#5a3a1a';
+    ctx.lineWidth = 0.8;
+    ctx.globalAlpha = 0.5;
+    ctx.beginPath();
+    ctx.arc(0, -15, 20 - Math.abs(i) * 2, Math.PI + 0.2, -0.2);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  
+  // Metal bands
+  const drawBand = (y: number) => {
+    const bandGradient = ctx.createLinearGradient(-20, y, 20, y);
+    bandGradient.addColorStop(0, '#8a8a8a');
+    bandGradient.addColorStop(0.5, '#d4d4d4');
+    bandGradient.addColorStop(1, '#8a8a8a');
+    
+    ctx.fillStyle = bandGradient;
+    ctx.fillRect(-20, y, 40, 3);
+    ctx.strokeStyle = '#5a5a5a';
+    ctx.lineWidth = 0.5;
+    ctx.strokeRect(-20, y, 40, 3);
+  };
+  
+  drawBand(-12);
+  drawBand(-3);
+  
+  // Lock with detail
+  const lockGradient = ctx.createRadialGradient(0, -8, 0, 0, -8, 6);
+  lockGradient.addColorStop(0, '#ffd700');
+  lockGradient.addColorStop(0.6, '#d4af37');
+  lockGradient.addColorStop(1, '#b8941f');
+  
+  ctx.fillStyle = lockGradient;
+  ctx.beginPath();
+  ctx.arc(0, -8, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#8b7500';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  
+  // Keyhole
+  ctx.fillStyle = '#1a1a1a';
+  ctx.beginPath();
+  ctx.arc(0, -8, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(-0.5, -8, 1, 3);
+  
+  // Shine on lock
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+  ctx.beginPath();
+  ctx.arc(-1.5, -9.5, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+  
+  // Treasure spilling out (coins and gems)
+  ctx.fillStyle = '#ffd700';
+  ctx.beginPath();
+  ctx.arc(15, -2, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(18, 0, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  
+  ctx.fillStyle = '#ff6b9d';
+  ctx.beginPath();
+  ctx.moveTo(-15, -2);
+  ctx.lineTo(-17, -5);
+  ctx.lineTo(-13, -5);
+  ctx.closePath();
+  ctx.fill();
+  
+  ctx.fillStyle = '#4facfe';
+  ctx.beginPath();
+  ctx.arc(-18, 0, 2, 0, Math.PI * 2);
   ctx.fill();
 }
 
 function drawPlant1(ctx: CanvasRenderingContext2D) {
-  ctx.strokeStyle = '#2d5016';
-  ctx.lineWidth = 3;
-  ctx.lineCap = 'round';
+  // Seaweed/Kelp with realistic gradient and sway
   
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 7; i++) {
+    const xOffset = i * 6 - 18;
+    const sway = Math.sin(i * 0.5) * 3;
+    const height = 45 + Math.random() * 15;
+    
+    // Create gradient for each blade
+    const bladeGradient = ctx.createLinearGradient(xOffset, 0, xOffset + sway, -height);
+    bladeGradient.addColorStop(0, darkenColor('#2d5016', 15));
+    bladeGradient.addColorStop(0.3, '#2d5016');
+    bladeGradient.addColorStop(0.6, '#3a6b1f');
+    bladeGradient.addColorStop(1, lightenColor('#3a6b1f', 15));
+    
+    ctx.strokeStyle = bladeGradient;
+    ctx.lineWidth = 4 - i * 0.3;
+    ctx.lineCap = 'round';
+    
+    // Draw flowing blade
     ctx.beginPath();
-    ctx.moveTo(i * 8 - 16, 0);
-    ctx.quadraticCurveTo(i * 8 - 16 + 5, -20, i * 8 - 16, -40);
+    ctx.moveTo(xOffset, 0);
+    
+    const segments = 4;
+    for (let s = 1; s <= segments; s++) {
+      const y = -(height * s) / segments;
+      const x = xOffset + Math.sin(s * 0.8 + i * 0.3) * (4 + s);
+      ctx.quadraticCurveTo(
+        xOffset + Math.sin((s - 0.5) * 0.8 + i * 0.3) * (3 + s),
+        -(height * (s - 0.5)) / segments,
+        x,
+        y
+      );
+    }
     ctx.stroke();
+    
+    // Add lighter center line for depth
+    ctx.strokeStyle = lightenColor('#3a6b1f', 25);
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.5;
+    ctx.beginPath();
+    ctx.moveTo(xOffset, 0);
+    for (let s = 1; s <= segments; s++) {
+      const y = -(height * s) / segments;
+      const x = xOffset + Math.sin(s * 0.8 + i * 0.3) * (4 + s);
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
   }
 }
 
 function drawPlant2(ctx: CanvasRenderingContext2D) {
-  ctx.fillStyle = '#16a34a';
+  // Leafy aquatic plant with gradient leaves
   
-  for (let i = 0; i < 7; i++) {
+  // Stem
+  const stemGradient = ctx.createLinearGradient(0, 0, 0, -45);
+  stemGradient.addColorStop(0, '#0d7a3a');
+  stemGradient.addColorStop(1, '#16a34a');
+  
+  ctx.strokeStyle = stemGradient;
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-2, -20, 0, -45);
+  ctx.stroke();
+  
+  // Draw leaves with gradients
+  for (let i = 0; i < 9; i++) {
+    const y = -i * 5 - 8;
+    const x = (i % 2 ? 1 : -1) * (3 + i * 0.5);
+    const rotation = (i % 2) * 0.6 - 0.3;
+    const size = 10 - i * 0.5;
+    
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rotation);
+    
+    // Leaf gradient
+    const leafGradient = ctx.createRadialGradient(-2, 0, 0, 0, 0, size);
+    leafGradient.addColorStop(0, lightenColor('#16a34a', 25));
+    leafGradient.addColorStop(0.5, '#16a34a');
+    leafGradient.addColorStop(1, darkenColor('#16a34a', 20));
+    
+    // Leaf shape
+    ctx.fillStyle = leafGradient;
     ctx.beginPath();
-    ctx.ellipse(i * 6 - 18, -i * 5 - 10, 8, 12, (i % 2) * 0.3, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, size, size * 1.5, 0, 0, Math.PI * 2);
     ctx.fill();
+    
+    // Leaf outline
+    ctx.strokeStyle = darkenColor('#16a34a', 30);
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    
+    // Leaf vein
+    ctx.strokeStyle = lightenColor('#16a34a', 15);
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.6;
+    ctx.beginPath();
+    ctx.moveTo(0, -size * 1.5);
+    ctx.lineTo(0, size * 1.5);
+    ctx.stroke();
+    
+    // Side veins
+    for (let v = -1; v <= 1; v += 0.5) {
+      if (v === 0) continue;
+      ctx.beginPath();
+      ctx.moveTo(0, v * size);
+      ctx.lineTo((v > 0 ? 1 : -1) * size * 0.6, v * size * 1.3);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    
+    ctx.restore();
   }
 }
 
 function drawCoral(ctx: CanvasRenderingContext2D) {
-  ctx.fillStyle = '#ff6b9d';
+  // Beautiful branching coral with gradient and polyps
   
-  // Branch structure
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(-10, -20);
-  ctx.lineTo(-5, -35);
-  ctx.lineTo(0, -20);
-  ctx.lineTo(5, -35);
-  ctx.lineTo(10, -20);
-  ctx.lineTo(0, 0);
-  ctx.fill();
-  
-  // Polyps
-  for (let i = 0; i < 10; i++) {
-    const x = (Math.random() - 0.5) * 20;
-    const y = -Math.random() * 35;
+  const drawBranch = (startX: number, startY: number, angle: number, length: number, thickness: number, depth: number) => {
+    if (depth === 0 || length < 5) return;
+    
+    const endX = startX + Math.cos(angle) * length;
+    const endY = startY + Math.sin(angle) * length;
+    
+    // Branch gradient
+    const branchGradient = ctx.createLinearGradient(startX, startY, endX, endY);
+    branchGradient.addColorStop(0, lightenColor('#ff6b9d', 20));
+    branchGradient.addColorStop(0.5, '#ff6b9d');
+    branchGradient.addColorStop(1, darkenColor('#ff6b9d', 15));
+    
+    ctx.strokeStyle = branchGradient;
+    ctx.lineWidth = thickness;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(x, y, 2, 0, Math.PI * 2);
-    ctx.fillStyle = '#ffd700';
-    ctx.fill();
-  }
+    ctx.moveTo(startX, startY);
+    ctx.lineTo(endX, endY);
+    ctx.stroke();
+    
+    // Add highlight on one side
+    ctx.strokeStyle = lightenColor('#ff6b9d', 35);
+    ctx.lineWidth = thickness * 0.3;
+    ctx.globalAlpha = 0.5;
+    ctx.beginPath();
+    ctx.moveTo(startX + Math.cos(angle + Math.PI / 2) * thickness * 0.2, startY + Math.sin(angle + Math.PI / 2) * thickness * 0.2);
+    ctx.lineTo(endX + Math.cos(angle + Math.PI / 2) * thickness * 0.2, endY + Math.sin(angle + Math.PI / 2) * thickness * 0.2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    
+    // Recursive branching
+    const newLength = length * 0.7;
+    const newThickness = thickness * 0.75;
+    
+    // Left branch
+    drawBranch(endX, endY, angle - 0.5, newLength, newThickness, depth - 1);
+    
+    // Right branch
+    drawBranch(endX, endY, angle + 0.5, newLength, newThickness, depth - 1);
+    
+    // Polyps on branch
+    if (depth <= 2) {
+      for (let i = 0; i < 3; i++) {
+        const t = Math.random();
+        const px = startX + (endX - startX) * t;
+        const py = startY + (endY - startY) * t;
+        
+        // Polyp body
+        const polypGradient = ctx.createRadialGradient(px, py, 0, px, py, 2.5);
+        polypGradient.addColorStop(0, '#ffd700');
+        polypGradient.addColorStop(0.6, '#ffaa00');
+        polypGradient.addColorStop(1, '#ff8800');
+        
+        ctx.fillStyle = polypGradient;
+        ctx.beginPath();
+        ctx.arc(px, py, 2, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Polyp tentacles
+        ctx.strokeStyle = 'rgba(255, 215, 0, 0.6)';
+        ctx.lineWidth = 0.5;
+        for (let t = 0; t < 8; t++) {
+          const tentAngle = (Math.PI * 2 * t) / 8;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(px + Math.cos(tentAngle) * 3, py + Math.sin(tentAngle) * 3);
+          ctx.stroke();
+        }
+      }
+    }
+  };
+  
+  // Draw main coral structure
+  drawBranch(0, 0, -Math.PI / 2, 25, 6, 3);
+  drawBranch(0, 0, -Math.PI / 2 - 0.3, 20, 5, 3);
+  drawBranch(0, 0, -Math.PI / 2 + 0.3, 20, 5, 3);
 }
 
 function drawRock(ctx: CanvasRenderingContext2D) {
-  ctx.fillStyle = '#64748b';
+  // Realistic layered rock with texture and moss
+  
+  // Shadow
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
   ctx.beginPath();
-  ctx.ellipse(0, -10, 25, 15, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 2, 28, 10, 0, 0, Math.PI * 2);
   ctx.fill();
   
-  ctx.fillStyle = '#475569';
+  // Back rock with gradient
+  const backRockGradient = ctx.createRadialGradient(10, -12, 0, 0, -10, 28);
+  backRockGradient.addColorStop(0, lightenColor('#64748b', 15));
+  backRockGradient.addColorStop(0.5, '#64748b');
+  backRockGradient.addColorStop(1, darkenColor('#64748b', 25));
+  
+  ctx.fillStyle = backRockGradient;
   ctx.beginPath();
-  ctx.ellipse(-10, -5, 15, 10, 0, 0, Math.PI * 2);
+  ctx.ellipse(5, -12, 22, 16, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+  
+  ctx.strokeStyle = darkenColor('#64748b', 35);
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  
+  // Rock texture (cracks and marks)
+  ctx.strokeStyle = darkenColor('#64748b', 30);
+  ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.4;
+  for (let i = 0; i < 8; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const len = 5 + Math.random() * 8;
+    const x = Math.cos(angle) * 8;
+    const y = -12 + Math.sin(angle) * 8;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(angle) * len, y + Math.sin(angle) * len);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  
+  // Front rock with gradient
+  const frontRockGradient = ctx.createRadialGradient(-8, -6, 0, -10, -5, 18);
+  frontRockGradient.addColorStop(0, lightenColor('#475569', 20));
+  frontRockGradient.addColorStop(0.5, '#475569');
+  frontRockGradient.addColorStop(1, darkenColor('#475569', 20));
+  
+  ctx.fillStyle = frontRockGradient;
+  ctx.beginPath();
+  ctx.ellipse(-10, -6, 16, 12, -0.1, 0, Math.PI * 2);
+  ctx.fill();
+  
+  ctx.strokeStyle = darkenColor('#475569', 30);
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  
+  // Moss patches
+  const drawMoss = (x: number, y: number, size: number) => {
+    const mossGradient = ctx.createRadialGradient(x, y, 0, x, y, size);
+    mossGradient.addColorStop(0, lightenColor('#2d5016', 15));
+    mossGradient.addColorStop(0.6, '#2d5016');
+    mossGradient.addColorStop(1, 'rgba(45, 80, 22, 0)');
+    
+    ctx.fillStyle = mossGradient;
+    ctx.globalAlpha = 0.6;
+    ctx.beginPath();
+    ctx.arc(x, y, size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  };
+  
+  drawMoss(-12, -8, 5);
+  drawMoss(8, -14, 4);
+  drawMoss(-5, -2, 3);
+  drawMoss(10, -8, 3.5);
+  
+  // Highlights for 3D effect
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+  ctx.beginPath();
+  ctx.ellipse(-13, -8, 4, 3, -0.3, 0, Math.PI * 2);
+  ctx.fill();
+  
+  ctx.beginPath();
+  ctx.ellipse(7, -14, 5, 4, 0.2, 0, Math.PI * 2);
   ctx.fill();
 }
 
 function drawShell(ctx: CanvasRenderingContext2D) {
-  ctx.fillStyle = '#fde68a';
+  // Beautiful spiral shell (like a conch or scallop)
+  
+  // Shadow
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
   ctx.beginPath();
-  ctx.arc(0, -8, 12, Math.PI, 0);
+  ctx.ellipse(0, 2, 14, 6, 0, 0, Math.PI * 2);
   ctx.fill();
   
-  ctx.strokeStyle = '#92400e';
-  ctx.lineWidth = 1;
-  for (let i = 0; i < 5; i++) {
+  // Shell gradient
+  const shellGradient = ctx.createRadialGradient(-3, -12, 0, 0, -10, 16);
+  shellGradient.addColorStop(0, lightenColor('#fde68a', 15));
+  shellGradient.addColorStop(0.4, '#fde68a');
+  shellGradient.addColorStop(0.7, '#f5d875');
+  shellGradient.addColorStop(1, darkenColor('#f5d875', 20));
+  
+  // Main shell body
+  ctx.fillStyle = shellGradient;
+  ctx.beginPath();
+  ctx.arc(0, -10, 14, Math.PI, 0);
+  ctx.lineTo(14, 0);
+  ctx.lineTo(-14, 0);
+  ctx.closePath();
+  ctx.fill();
+  
+  // Shell outline
+  ctx.strokeStyle = darkenColor('#f5d875', 30);
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  
+  // Ridges with gradients
+  for (let i = 0; i < 7; i++) {
+    const angle = Math.PI + (i * Math.PI) / 6;
+    const x = Math.cos(angle) * 14;
+    const y = -10 + Math.sin(angle) * 14;
+    
+    const ridgeGradient = ctx.createLinearGradient(x, y, 0, -10);
+    ridgeGradient.addColorStop(0, darkenColor('#92400e', 10));
+    ridgeGradient.addColorStop(1, 'rgba(146, 64, 14, 0)');
+    
+    ctx.strokeStyle = ridgeGradient;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(-12 + i * 6, -8);
-    ctx.lineTo(-12 + i * 6, -20);
+    ctx.moveTo(x, y);
+    ctx.lineTo(0, -10);
     ctx.stroke();
   }
+  
+  // Ridge lines
+  ctx.strokeStyle = '#92400e';
+  ctx.lineWidth = 1.2;
+  ctx.globalAlpha = 0.6;
+  for (let i = 0; i < 6; i++) {
+    const angle = Math.PI + ((i + 0.5) * Math.PI) / 6;
+    ctx.beginPath();
+    ctx.arc(0, -10, 14, angle - 0.1, angle + 0.1);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  
+  // Inner spiral detail
+  for (let i = 0; i < 4; i++) {
+    const radius = 10 - i * 2.5;
+    const spiralGradient = ctx.createLinearGradient(-radius, -10, radius, -10);
+    spiralGradient.addColorStop(0, 'rgba(146, 64, 14, 0.4)');
+    spiralGradient.addColorStop(0.5, 'rgba(146, 64, 14, 0.2)');
+    spiralGradient.addColorStop(1, 'rgba(146, 64, 14, 0.4)');
+    
+    ctx.strokeStyle = spiralGradient;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(0, -10, radius, Math.PI * 0.8, Math.PI * 0.2);
+    ctx.stroke();
+  }
+  
+  // Highlights for shine
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+  ctx.beginPath();
+  ctx.ellipse(-4, -15, 4, 3, -0.3, 0, Math.PI * 2);
+  ctx.fill();
+  
+  ctx.beginPath();
+  ctx.ellipse(6, -12, 2.5, 2, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+  
+  // Opening (inside of shell)
+  const openingGradient = ctx.createRadialGradient(0, -5, 0, 0, -3, 8);
+  openingGradient.addColorStop(0, '#ffb347');
+  openingGradient.addColorStop(0.7, '#ffa07a');
+  openingGradient.addColorStop(1, 'rgba(255, 160, 122, 0.5)');
+  
+  ctx.fillStyle = openingGradient;
+  ctx.beginPath();
+  ctx.ellipse(0, -3, 6, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  
+  ctx.strokeStyle = darkenColor('#ffa07a', 30);
+  ctx.lineWidth = 1;
+  ctx.stroke();
 }
 
 function drawStatue(ctx: CanvasRenderingContext2D) {
-  ctx.fillStyle = '#94a3b8';
+  // Ancient underwater statue/ruins
   
-  // Base
+  // Shadow
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+  ctx.fillRect(-17, 2, 34, 5);
+  
+  // Base with gradient
+  const baseGradient = ctx.createLinearGradient(-15, -10, 15, 0);
+  baseGradient.addColorStop(0, lightenColor('#94a3b8', 10));
+  baseGradient.addColorStop(0.5, '#94a3b8');
+  baseGradient.addColorStop(1, darkenColor('#94a3b8', 20));
+  
+  ctx.fillStyle = baseGradient;
   ctx.fillRect(-15, -10, 30, 10);
+  ctx.strokeStyle = darkenColor('#94a3b8', 30);
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(-15, -10, 30, 10);
   
-  // Column
+  // Base details
+  ctx.fillStyle = darkenColor('#94a3b8', 15);
+  ctx.fillRect(-15, -8, 30, 2);
+  ctx.fillRect(-15, -3, 30, 1);
+  
+  // Column with gradient and fluting
+  const columnGradient = ctx.createLinearGradient(-8, -40, 8, -10);
+  columnGradient.addColorStop(0, lightenColor('#94a3b8', 15));
+  columnGradient.addColorStop(0.3, '#94a3b8');
+  columnGradient.addColorStop(0.7, '#94a3b8');
+  columnGradient.addColorStop(1, darkenColor('#94a3b8', 15));
+  
+  ctx.fillStyle = columnGradient;
   ctx.fillRect(-8, -40, 16, 30);
+  ctx.strokeStyle = darkenColor('#94a3b8', 30);
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(-8, -40, 16, 30);
   
-  // Top
+  // Fluting (vertical grooves)
+  ctx.strokeStyle = darkenColor('#94a3b8', 20);
+  ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.6;
+  for (let i = 0; i < 4; i++) {
+    const x = -6 + i * 4;
+    ctx.beginPath();
+    ctx.moveTo(x, -39);
+    ctx.lineTo(x, -11);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  
+  // Capital (top of column)
+  const capitalGradient = ctx.createRadialGradient(0, -42, 0, 0, -40, 12);
+  capitalGradient.addColorStop(0, lightenColor('#94a3b8', 20));
+  capitalGradient.addColorStop(0.5, '#94a3b8');
+  capitalGradient.addColorStop(1, darkenColor('#94a3b8', 15));
+  
+  ctx.fillStyle = capitalGradient;
+  ctx.fillRect(-10, -44, 20, 4);
+  ctx.strokeStyle = darkenColor('#94a3b8', 30);
+  ctx.lineWidth = 1;
+  ctx.strokeRect(-10, -44, 20, 4);
+  
+  // Statue head (simplified ancient figure)
+  const headGradient = ctx.createRadialGradient(-2, -52, 0, 0, -50, 12);
+  headGradient.addColorStop(0, lightenColor('#94a3b8', 15));
+  headGradient.addColorStop(0.6, '#94a3b8');
+  headGradient.addColorStop(1, darkenColor('#94a3b8', 20));
+  
+  ctx.fillStyle = headGradient;
   ctx.beginPath();
-  ctx.arc(0, -40, 10, 0, Math.PI * 2);
+  ctx.arc(0, -50, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = darkenColor('#94a3b8', 30);
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  
+  // Face details (simplified)
+  ctx.fillStyle = darkenColor('#94a3b8', 25);
+  // Eyes
+  ctx.fillRect(-4, -52, 2, 2);
+  ctx.fillRect(2, -52, 2, 2);
+  // Nose
+  ctx.fillRect(-1, -50, 2, 3);
+  
+  // Crown/helmet
+  ctx.fillStyle = darkenColor('#94a3b8', 15);
+  ctx.beginPath();
+  ctx.moveTo(-6, -56);
+  ctx.lineTo(-8, -59);
+  ctx.lineTo(-4, -60);
+  ctx.lineTo(0, -62);
+  ctx.lineTo(4, -60);
+  ctx.lineTo(8, -59);
+  ctx.lineTo(6, -56);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = darkenColor('#94a3b8', 35);
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  
+  // Weathering and moss
+  ctx.fillStyle = 'rgba(45, 80, 22, 0.3)';
+  ctx.globalAlpha = 0.5;
+  
+  // Moss patches
+  ctx.beginPath();
+  ctx.arc(-6, -25, 4, 0, Math.PI * 2);
+  ctx.fill();
+  
+  ctx.beginPath();
+  ctx.arc(5, -15, 3, 0, Math.PI * 2);
+  ctx.fill();
+  
+  ctx.beginPath();
+  ctx.arc(-8, -35, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  
+  ctx.globalAlpha = 1;
+  
+  // Cracks and age
+  ctx.strokeStyle = darkenColor('#94a3b8', 40);
+  ctx.lineWidth = 0.8;
+  ctx.globalAlpha = 0.5;
+  
+  // Crack on column
+  ctx.beginPath();
+  ctx.moveTo(6, -38);
+  ctx.lineTo(4, -30);
+  ctx.lineTo(5, -22);
+  ctx.stroke();
+  
+  // Crack on head
+  ctx.beginPath();
+  ctx.moveTo(-3, -56);
+  ctx.lineTo(-2, -50);
+  ctx.stroke();
+  
+  ctx.globalAlpha = 1;
+  
+  // Highlight for dimension
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+  ctx.beginPath();
+  ctx.ellipse(-3, -52, 2, 3, -0.3, 0, Math.PI * 2);
   ctx.fill();
 }
 
