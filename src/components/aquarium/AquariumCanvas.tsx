@@ -721,178 +721,601 @@ function drawStatue(ctx: CanvasRenderingContext2D) {
 }
 
 function drawCrab(ctx: CanvasRenderingContext2D, color: string) {
-  // Body
+  // Shadow underneath
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
   ctx.beginPath();
-  ctx.ellipse(0, 0, 20, 15, 0, 0, Math.PI * 2);
-  ctx.fillStyle = color;
+  ctx.ellipse(0, 22, 30, 8, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
+
+  // Main shell/carapace with gradient
+  const shellGradient = ctx.createRadialGradient(-5, -8, 0, 0, 0, 25);
+  shellGradient.addColorStop(0, lightenColor(color, 30));
+  shellGradient.addColorStop(0.7, color);
+  shellGradient.addColorStop(1, darkenColor(color, 20));
+  
+  ctx.beginPath();
+  // More realistic shell shape
+  ctx.moveTo(-22, 0);
+  ctx.quadraticCurveTo(-25, -12, -15, -18);
+  ctx.quadraticCurveTo(0, -22, 15, -18);
+  ctx.quadraticCurveTo(25, -12, 22, 0);
+  ctx.quadraticCurveTo(18, 8, 0, 10);
+  ctx.quadraticCurveTo(-18, 8, -22, 0);
+  ctx.fillStyle = shellGradient;
+  ctx.fill();
+  
+  // Shell outline
+  ctx.strokeStyle = darkenColor(color, 30);
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Shell pattern/texture
+  ctx.strokeStyle = darkenColor(color, 15);
+  ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.4;
+  
+  // Ridges on shell
+  for (let i = -2; i <= 2; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * 5, -15);
+    ctx.quadraticCurveTo(i * 5, -5, i * 5, 5);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  // Draw legs with joints and segments
+  const drawLeg = (startX: number, startY: number, angle: number, flip: number) => {
+    const legGradient = ctx.createLinearGradient(startX, startY, startX + flip * 20, startY + 25);
+    legGradient.addColorStop(0, color);
+    legGradient.addColorStop(1, darkenColor(color, 25));
+    
+    ctx.strokeStyle = legGradient;
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    
+    // Upper leg segment
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    const midX = startX + flip * Math.cos(angle) * 12;
+    const midY = startY + Math.sin(angle) * 8;
+    ctx.lineTo(midX, midY);
+    ctx.stroke();
+    
+    // Lower leg segment (thinner)
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(midX, midY);
+    ctx.lineTo(midX + flip * 8, midY + 15);
+    ctx.stroke();
+    
+    // Joint
+    ctx.fillStyle = darkenColor(color, 20);
+    ctx.beginPath();
+    ctx.arc(midX, midY, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  };
+
+  // Back legs
+  drawLeg(-15, 5, -0.5, -1);
+  drawLeg(15, 5, 0.5, 1);
+  
+  // Middle legs
+  drawLeg(-12, 3, -0.3, -1);
+  drawLeg(12, 3, 0.3, 1);
+  
+  // Front legs
+  drawLeg(-8, 0, -0.1, -1);
+  drawLeg(8, 0, 0.1, 1);
+
+  // Draw large claws with realistic details
+  const drawClaw = (x: number, y: number, flip: number) => {
+    // Claw arm gradient
+    const clawGradient = ctx.createRadialGradient(x, y, 0, x, y, 15);
+    clawGradient.addColorStop(0, lightenColor(color, 20));
+    clawGradient.addColorStop(0.6, color);
+    clawGradient.addColorStop(1, darkenColor(color, 25));
+    
+    // Upper arm
+    ctx.beginPath();
+    ctx.ellipse(x + flip * 5, y, 10, 7, flip * 0.3, 0, Math.PI * 2);
+    ctx.fillStyle = clawGradient;
+    ctx.fill();
+    ctx.strokeStyle = darkenColor(color, 30);
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    
+    // Claw base (larger part)
+    ctx.beginPath();
+    ctx.ellipse(x + flip * 15, y - 2, 11, 8, flip * 0.2, 0, Math.PI * 2);
+    ctx.fillStyle = clawGradient;
+    ctx.fill();
+    ctx.stroke();
+    
+    // Upper pincer
+    ctx.beginPath();
+    ctx.moveTo(x + flip * 22, y - 6);
+    ctx.quadraticCurveTo(x + flip * 28, y - 10, x + flip * 32, y - 9);
+    ctx.quadraticCurveTo(x + flip * 30, y - 5, x + flip * 26, y - 3);
+    ctx.closePath();
+    ctx.fillStyle = lightenColor(color, 10);
+    ctx.fill();
+    ctx.stroke();
+    
+    // Lower pincer
+    ctx.beginPath();
+    ctx.moveTo(x + flip * 22, y + 2);
+    ctx.quadraticCurveTo(x + flip * 28, y + 6, x + flip * 32, y + 5);
+    ctx.quadraticCurveTo(x + flip * 30, y + 1, x + flip * 26, y);
+    ctx.closePath();
+    ctx.fillStyle = lightenColor(color, 10);
+    ctx.fill();
+    ctx.stroke();
+    
+    // Pincer tips (white)
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.beginPath();
+    ctx.moveTo(x + flip * 32, y - 9);
+    ctx.lineTo(x + flip * 35, y - 8);
+    ctx.lineTo(x + flip * 33, y - 6);
+    ctx.fill();
+    
+    ctx.beginPath();
+    ctx.moveTo(x + flip * 32, y + 5);
+    ctx.lineTo(x + flip * 35, y + 4);
+    ctx.lineTo(x + flip * 33, y + 2);
+    ctx.fill();
+    
+    // Claw highlights
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(x + flip * 15, y - 5, 5, 3, flip * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+  };
+
+  // Draw both claws
+  drawClaw(-18, -10, -1);
+  drawClaw(18, -10, 1);
+
+  // Eye stalks with gradient
+  const eyeGradient = ctx.createRadialGradient(-10, -20, 0, -10, -20, 5);
+  eyeGradient.addColorStop(0, lightenColor(color, 25));
+  eyeGradient.addColorStop(1, color);
+  
+  // Left eye stalk
+  ctx.fillStyle = eyeGradient;
+  ctx.beginPath();
+  ctx.ellipse(-10, -18, 3, 8, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = darkenColor(color, 20);
   ctx.lineWidth = 1;
   ctx.stroke();
-
-  // Left claw
-  ctx.beginPath();
-  ctx.ellipse(-25, -8, 8, 6, -0.3, 0, Math.PI * 2);
-  ctx.fillStyle = color;
-  ctx.fill();
-  ctx.stroke();
   
-  // Left claw pincer
+  // Right eye stalk
   ctx.beginPath();
-  ctx.moveTo(-30, -8);
-  ctx.lineTo(-35, -12);
-  ctx.lineTo(-30, -4);
-  ctx.closePath();
+  ctx.ellipse(10, -18, 3, 8, 0.2, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  // Right claw
-  ctx.beginPath();
-  ctx.ellipse(25, -8, 8, 6, 0.3, 0, Math.PI * 2);
-  ctx.fillStyle = color;
-  ctx.fill();
-  ctx.stroke();
-  
-  // Right claw pincer
-  ctx.beginPath();
-  ctx.moveTo(30, -8);
-  ctx.lineTo(35, -12);
-  ctx.lineTo(30, -4);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Legs (left side)
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 2;
-  for (let i = 0; i < 3; i++) {
+  // Eyes with shine
+  const drawEye = (x: number, y: number) => {
+    // Eye white
+    ctx.fillStyle = 'white';
     ctx.beginPath();
-    ctx.moveTo(-10 + i * 3, 10);
-    ctx.lineTo(-15 + i * 3, 20);
+    ctx.arc(x, y, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
+    ctx.lineWidth = 0.5;
     ctx.stroke();
-  }
-
-  // Legs (right side)
-  for (let i = 0; i < 3; i++) {
+    
+    // Pupil
+    ctx.fillStyle = 'black';
     ctx.beginPath();
-    ctx.moveTo(2 + i * 3, 10);
-    ctx.lineTo(7 + i * 3, 20);
-    ctx.stroke();
-  }
+    ctx.arc(x + 0.5, y, 2, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Shine
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+    ctx.beginPath();
+    ctx.arc(x - 1, y - 1, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  };
 
-  // Eyes
-  ctx.fillStyle = 'white';
+  drawEye(-10, -22);
+  drawEye(10, -22);
+
+  // Mouth area
+  ctx.strokeStyle = darkenColor(color, 40);
+  ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.6;
   ctx.beginPath();
-  ctx.arc(-8, -10, 3, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(8, -10, 3, 0, Math.PI * 2);
-  ctx.fill();
-  
-  ctx.fillStyle = 'black';
-  ctx.beginPath();
-  ctx.arc(-8, -10, 1.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(8, -10, 1.5, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.moveTo(-5, 2);
+  ctx.quadraticCurveTo(0, 4, 5, 2);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+// Helper functions for color manipulation
+function lightenColor(hslColor: string, percent: number): string {
+  const match = hslColor.match(/hsl\((\d+),\s*(\d+)%,\s*(\d+)%\)/);
+  if (!match) return hslColor;
+  const h = match[1];
+  const s = match[2];
+  const l = Math.min(100, parseInt(match[3]) + percent);
+  return `hsl(${h}, ${s}%, ${l}%)`;
+}
+
+function darkenColor(hslColor: string, percent: number): string {
+  const match = hslColor.match(/hsl\((\d+),\s*(\d+)%,\s*(\d+)%\)/);
+  if (!match) return hslColor;
+  const h = match[1];
+  const s = match[2];
+  const l = Math.max(0, parseInt(match[3]) - percent);
+  return `hsl(${h}, ${s}%, ${l}%)`;
 }
 
 function drawLobster(ctx: CanvasRenderingContext2D, color: string) {
-  // Body segments
-  ctx.fillStyle = color;
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
-  ctx.lineWidth = 1;
-  
-  // Main body
+  // Shadow
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
   ctx.beginPath();
-  ctx.ellipse(0, 0, 30, 12, 0, 0, Math.PI * 2);
+  ctx.ellipse(-10, 22, 50, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Head/Cephalothorax with gradient
+  const headGradient = ctx.createRadialGradient(10, -3, 0, 0, 0, 35);
+  headGradient.addColorStop(0, lightenColor(color, 25));
+  headGradient.addColorStop(0.5, color);
+  headGradient.addColorStop(1, darkenColor(color, 20));
+  
+  ctx.beginPath();
+  ctx.ellipse(5, 0, 32, 14, 0, 0, Math.PI * 2);
+  ctx.fillStyle = headGradient;
+  ctx.fill();
+  ctx.strokeStyle = darkenColor(color, 30);
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Rostrum (pointed front)
+  ctx.beginPath();
+  ctx.moveTo(35, -3);
+  ctx.lineTo(42, 0);
+  ctx.lineTo(35, 3);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.stroke();
+
+  // Tail segments with gradient
+  const drawSegment = (x: number, width: number, height: number, index: number) => {
+    const segGradient = ctx.createRadialGradient(x, -2, 0, x, 0, height);
+    segGradient.addColorStop(0, lightenColor(color, 15));
+    segGradient.addColorStop(0.5, color);
+    segGradient.addColorStop(1, darkenColor(color, 15));
+    
+    ctx.beginPath();
+    ctx.ellipse(x, 0, width, height, 0, 0, Math.PI * 2);
+    ctx.fillStyle = segGradient;
+    ctx.fill();
+    ctx.strokeStyle = darkenColor(color, 25);
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    
+    // Segment lines for detail
+    ctx.strokeStyle = darkenColor(color, 35);
+    ctx.lineWidth = 0.8;
+    ctx.globalAlpha = 0.5;
+    ctx.beginPath();
+    ctx.moveTo(x + width - 2, -height + 2);
+    ctx.lineTo(x + width - 2, height - 2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  };
+
+  // Draw 5 tail segments
+  drawSegment(-30, 11, 12, 0);
+  drawSegment(-45, 9, 11, 1);
+  drawSegment(-58, 7, 10, 2);
+  drawSegment(-69, 5, 9, 3);
+  drawSegment(-78, 4, 8, 4);
+
+  // Tail fan with realistic shape
+  const fanGradient = ctx.createRadialGradient(-80, 0, 0, -85, 0, 12);
+  fanGradient.addColorStop(0, color);
+  fanGradient.addColorStop(1, darkenColor(color, 25));
+  
+  // Center fan
+  ctx.beginPath();
+  ctx.moveTo(-80, 0);
+  ctx.quadraticCurveTo(-88, -2, -92, -1);
+  ctx.lineTo(-90, 0);
+  ctx.lineTo(-92, 1);
+  ctx.quadraticCurveTo(-88, 2, -80, 0);
+  ctx.fillStyle = fanGradient;
+  ctx.fill();
+  ctx.strokeStyle = darkenColor(color, 30);
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  
+  // Upper fan
+  ctx.beginPath();
+  ctx.moveTo(-78, -4);
+  ctx.quadraticCurveTo(-85, -8, -88, -12);
+  ctx.quadraticCurveTo(-82, -8, -78, -6);
+  ctx.closePath();
   ctx.fill();
   ctx.stroke();
   
-  // Tail segments
-  for (let i = 1; i <= 3; i++) {
+  // Lower fan
+  ctx.beginPath();
+  ctx.moveTo(-78, 4);
+  ctx.quadraticCurveTo(-85, 8, -88, 12);
+  ctx.quadraticCurveTo(-82, 8, -78, 6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Walking legs (4 pairs)
+  const drawWalkingLeg = (x: number, y: number, angle: number, flip: number) => {
+    ctx.strokeStyle = darkenColor(color, 10);
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    
     ctx.beginPath();
-    ctx.ellipse(-30 - i * 10, 0, 8 - i, 10 - i, 0, 0, Math.PI * 2);
+    ctx.moveTo(x, y);
+    const midX = x + flip * Math.cos(angle) * 10;
+    const midY = y + Math.sin(angle) * 6;
+    ctx.lineTo(midX, midY);
+    ctx.stroke();
+    
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(midX, midY);
+    ctx.lineTo(midX + flip * 6, midY + 12);
+    ctx.stroke();
+  };
+
+  // Left walking legs
+  drawWalkingLeg(-5, 10, 0.3, -1);
+  drawWalkingLeg(-15, 10, 0.4, -1);
+  drawWalkingLeg(-25, 10, 0.5, -1);
+  
+  // Right walking legs
+  drawWalkingLeg(-5, -10, -0.3, 1);
+  drawWalkingLeg(-15, -10, -0.4, 1);
+  drawWalkingLeg(-25, -10, -0.5, 1);
+
+  // Large crusher claw (left) and smaller cutter claw (right)
+  const drawCrusherClaw = (y: number, flip: number) => {
+    const clawGradient = ctx.createRadialGradient(15, y, 0, 15, y, 20);
+    clawGradient.addColorStop(0, lightenColor(color, 20));
+    clawGradient.addColorStop(0.6, color);
+    clawGradient.addColorStop(1, darkenColor(color, 25));
+    
+    // Arm connection
+    ctx.beginPath();
+    ctx.ellipse(10, flip * 8, 6, 4, flip * 0.4, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = darkenColor(color, 30);
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    
+    // Main claw body (larger)
+    ctx.beginPath();
+    ctx.ellipse(18, y + flip * 2, 14, 10, flip * 0.3, 0, Math.PI * 2);
+    ctx.fillStyle = clawGradient;
     ctx.fill();
     ctx.stroke();
-  }
-  
-  // Tail fan
+    
+    // Upper pincer (thick, rounded)
+    ctx.beginPath();
+    ctx.moveTo(28, y - 6);
+    ctx.quadraticCurveTo(35, y - 8, 38, y - 6);
+    ctx.quadraticCurveTo(36, y - 2, 30, y - 1);
+    ctx.closePath();
+    ctx.fillStyle = lightenColor(color, 10);
+    ctx.fill();
+    ctx.stroke();
+    
+    // Lower pincer (thick, rounded)
+    ctx.beginPath();
+    ctx.moveTo(28, y + 2);
+    ctx.quadraticCurveTo(35, y + 4, 38, y + 2);
+    ctx.quadraticCurveTo(36, y - 2, 30, y - 1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    
+    // Bumps on claw (crusher teeth)
+    ctx.fillStyle = darkenColor(color, 20);
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.arc(30 + i * 2, y - 1, 1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    
+    // Highlight
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+    ctx.beginPath();
+    ctx.ellipse(20, y - 3, 6, 4, flip * 0.3, 0, Math.PI * 2);
+    ctx.fill();
+  };
+
+  const drawCutterClaw = (y: number, flip: number) => {
+    const clawGradient = ctx.createRadialGradient(15, y, 0, 15, y, 16);
+    clawGradient.addColorStop(0, lightenColor(color, 20));
+    clawGradient.addColorStop(0.6, color);
+    clawGradient.addColorStop(1, darkenColor(color, 25));
+    
+    // Arm connection
+    ctx.beginPath();
+    ctx.ellipse(10, flip * 8, 5, 3, flip * 0.3, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = darkenColor(color, 30);
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    
+    // Main claw body (smaller, more elongated)
+    ctx.beginPath();
+    ctx.ellipse(18, y, 11, 7, flip * 0.2, 0, Math.PI * 2);
+    ctx.fillStyle = clawGradient;
+    ctx.fill();
+    ctx.stroke();
+    
+    // Upper pincer (sharp, serrated)
+    ctx.beginPath();
+    ctx.moveTo(26, y - 4);
+    ctx.lineTo(34, y - 5);
+    ctx.lineTo(32, y - 2);
+    ctx.closePath();
+    ctx.fillStyle = lightenColor(color, 10);
+    ctx.fill();
+    ctx.stroke();
+    
+    // Lower pincer (sharp, serrated)
+    ctx.beginPath();
+    ctx.moveTo(26, y + 1);
+    ctx.lineTo(34, y + 2);
+    ctx.lineTo(32, y - 1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    
+    // Serrations
+    ctx.strokeStyle = darkenColor(color, 30);
+    ctx.lineWidth = 0.8;
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.moveTo(28 + i * 2, y - 3);
+      ctx.lineTo(28 + i * 2, y - 1);
+      ctx.stroke();
+    }
+    
+    // Highlight
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+    ctx.beginPath();
+    ctx.ellipse(19, y - 2, 5, 3, flip * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+  };
+
+  // Draw claws
+  drawCrusherClaw(12, 1);  // Right side - larger crusher
+  drawCutterClaw(-12, -1);  // Left side - smaller cutter
+
+  // Long antennae with segments
+  const drawAntenna = (startX: number, startY: number, flip: number) => {
+    const segments = 6;
+    let x = startX;
+    let y = startY;
+    
+    ctx.strokeStyle = darkenColor(color, 15);
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    
+    for (let i = 0; i < segments; i++) {
+      const nextX = x + flip * (8 - i * 0.5);
+      const nextY = y + flip * (i % 2 ? 3 : -3);
+      
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(nextX, nextY);
+      ctx.stroke();
+      
+      ctx.lineWidth = Math.max(0.5, 2 - i * 0.3);
+      x = nextX;
+      y = nextY;
+    }
+    
+    // Antenna tip
+    ctx.strokeStyle = darkenColor(color, 25);
+    ctx.lineWidth = 0.5;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + flip * 8, y + flip * 2);
+    ctx.stroke();
+  };
+
+  drawAntenna(32, -6, 1);
+  drawAntenna(32, 6, 1);
+
+  // Shorter antennules
+  ctx.strokeStyle = darkenColor(color, 15);
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(-60, 0);
-  ctx.lineTo(-70, -8);
-  ctx.lineTo(-68, 0);
-  ctx.lineTo(-70, 8);
-  ctx.closePath();
-  ctx.fill();
+  ctx.moveTo(35, -3);
+  ctx.lineTo(45, -8);
+  ctx.stroke();
+  
+  ctx.beginPath();
+  ctx.moveTo(35, 3);
+  ctx.lineTo(45, 8);
   ctx.stroke();
 
-  // Large claws
-  // Left claw
-  ctx.beginPath();
-  ctx.ellipse(-35, -15, 12, 8, -0.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  
-  ctx.beginPath();
-  ctx.moveTo(-42, -15);
-  ctx.lineTo(-50, -20);
-  ctx.lineTo(-45, -12);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+  // Eyes with detail
+  const drawEye = (x: number, y: number) => {
+    // Eye stalk
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 3, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = darkenColor(color, 20);
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    
+    // Eyeball
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+    ctx.beginPath();
+    ctx.arc(x + 1, y, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Shine
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+    ctx.beginPath();
+    ctx.arc(x, y - 1, 1, 0, Math.PI * 2);
+    ctx.fill();
+  };
 
-  // Right claw (smaller)
-  ctx.beginPath();
-  ctx.ellipse(-35, 15, 10, 6, 0.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  
-  ctx.beginPath();
-  ctx.moveTo(-40, 15);
-  ctx.lineTo(-48, 18);
-  ctx.lineTo(-42, 12);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+  drawEye(28, -5);
+  drawEye(28, 5);
 
-  // Antennae
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 2;
+  // Spots/texture on body
+  ctx.fillStyle = darkenColor(color, 15);
+  ctx.globalAlpha = 0.3;
   ctx.beginPath();
-  ctx.moveTo(25, -5);
-  ctx.quadraticCurveTo(35, -10, 45, -15);
-  ctx.stroke();
-  
-  ctx.beginPath();
-  ctx.moveTo(25, 5);
-  ctx.quadraticCurveTo(35, 10, 45, 15);
-  ctx.stroke();
-
-  // Eyes
-  ctx.fillStyle = 'black';
-  ctx.beginPath();
-  ctx.arc(20, -5, 2, 0, Math.PI * 2);
+  ctx.arc(8, -6, 3, 0, Math.PI * 2);
   ctx.fill();
   ctx.beginPath();
-  ctx.arc(20, 5, 2, 0, Math.PI * 2);
+  ctx.arc(0, 7, 2.5, 0, Math.PI * 2);
   ctx.fill();
+  ctx.beginPath();
+  ctx.arc(-10, -5, 2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
 }
 
 function drawStarfish(ctx: CanvasRenderingContext2D, color: string) {
   const arms = 5;
-  const outerRadius = 25;
-  const innerRadius = 10;
+  const outerRadius = 28;
+  const innerRadius = 12;
 
-  ctx.fillStyle = color;
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
-  ctx.lineWidth = 1;
+  // Shadow
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 32, 30, 0, 0, Math.PI * 2);
+  ctx.fill();
 
-  // Draw star shape
+  // Create gradient for 3D effect
+  const starGradient = ctx.createRadialGradient(-5, -8, 0, 0, 0, outerRadius * 1.2);
+  starGradient.addColorStop(0, lightenColor(color, 35));
+  starGradient.addColorStop(0.4, lightenColor(color, 15));
+  starGradient.addColorStop(0.7, color);
+  starGradient.addColorStop(1, darkenColor(color, 20));
+
+  // Draw star shape with smooth curves
   ctx.beginPath();
   for (let i = 0; i < arms * 2; i++) {
-    const radius = i % 2 === 0 ? outerRadius : innerRadius;
+    const isOuter = i % 2 === 0;
+    const radius = isOuter ? outerRadius : innerRadius;
     const angle = (Math.PI * i) / arms;
     const x = Math.cos(angle) * radius;
     const y = Math.sin(angle) * radius;
@@ -900,29 +1323,141 @@ function drawStarfish(ctx: CanvasRenderingContext2D, color: string) {
     if (i === 0) {
       ctx.moveTo(x, y);
     } else {
-      ctx.lineTo(x, y);
+      // Use quadratic curves for smoother arms
+      const prevAngle = (Math.PI * (i - 1)) / arms;
+      const prevRadius = (i - 1) % 2 === 0 ? outerRadius : innerRadius;
+      const prevX = Math.cos(prevAngle) * prevRadius;
+      const prevY = Math.sin(prevAngle) * prevRadius;
+      
+      const controlAngle = (prevAngle + angle) / 2;
+      const controlRadius = isOuter ? innerRadius * 0.9 : outerRadius * 0.6;
+      const controlX = Math.cos(controlAngle) * controlRadius;
+      const controlY = Math.sin(controlAngle) * controlRadius;
+      
+      ctx.quadraticCurveTo(controlX, controlY, x, y);
     }
   }
   ctx.closePath();
+  ctx.fillStyle = starGradient;
   ctx.fill();
+  
+  // Outline
+  ctx.strokeStyle = darkenColor(color, 30);
+  ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // Add texture dots
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
-  for (let i = 0; i < 15; i++) {
-    const angle = (Math.PI * 2 * i) / 15;
-    const distance = 5 + Math.random() * 10;
+  // Bumpy texture pattern
+  const drawBump = (x: number, y: number, size: number) => {
+    const bumpGradient = ctx.createRadialGradient(x - size * 0.3, y - size * 0.3, 0, x, y, size);
+    bumpGradient.addColorStop(0, lightenColor(color, 25));
+    bumpGradient.addColorStop(0.5, color);
+    bumpGradient.addColorStop(1, darkenColor(color, 15));
+    
+    ctx.beginPath();
+    ctx.arc(x, y, size, 0, Math.PI * 2);
+    ctx.fillStyle = bumpGradient;
+    ctx.fill();
+    
+    // Tiny highlight
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+    ctx.beginPath();
+    ctx.arc(x - size * 0.3, y - size * 0.3, size * 0.4, 0, Math.PI * 2);
+    ctx.fill();
+  };
+
+  // Add bumps along each arm
+  for (let arm = 0; arm < arms; arm++) {
+    const armAngle = (Math.PI * 2 * arm) / arms;
+    
+    // Large bumps along center of arm
+    for (let i = 1; i <= 3; i++) {
+      const dist = (innerRadius + 3) + (i * 4);
+      const x = Math.cos(armAngle) * dist;
+      const y = Math.sin(armAngle) * dist;
+      drawBump(x, y, 2.5 - i * 0.3);
+    }
+    
+    // Smaller bumps on sides of arms
+    for (let side = -1; side <= 1; side += 2) {
+      for (let i = 1; i <= 2; i++) {
+        const dist = innerRadius + (i * 5);
+        const sideAngle = armAngle + (side * 0.15);
+        const x = Math.cos(sideAngle) * dist;
+        const y = Math.sin(sideAngle) * dist;
+        drawBump(x, y, 1.5);
+      }
+    }
+  }
+
+  // Center mouth area with detail
+  const centerGradient = ctx.createRadialGradient(0, 0, 0, 0, 0, 7);
+  centerGradient.addColorStop(0, darkenColor(color, 35));
+  centerGradient.addColorStop(0.5, darkenColor(color, 20));
+  centerGradient.addColorStop(1, color);
+  
+  ctx.beginPath();
+  ctx.arc(0, 0, 7, 0, Math.PI * 2);
+  ctx.fillStyle = centerGradient;
+  ctx.fill();
+  
+  // Central pattern
+  ctx.strokeStyle = darkenColor(color, 40);
+  ctx.lineWidth = 0.8;
+  ctx.globalAlpha = 0.5;
+  for (let i = 0; i < 5; i++) {
+    const angle = (Math.PI * 2 * i) / 5;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(angle) * 5, Math.sin(angle) * 5);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  // Tiny dots for rough texture
+  ctx.fillStyle = darkenColor(color, 20);
+  ctx.globalAlpha = 0.4;
+  for (let i = 0; i < 40; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const distance = Math.random() * (outerRadius - 8) + 5;
     const x = Math.cos(angle) * distance;
     const y = Math.sin(angle) * distance;
     
     ctx.beginPath();
-    ctx.arc(x, y, 1.5, 0, Math.PI * 2);
+    ctx.arc(x, y, 0.8, 0, Math.PI * 2);
     ctx.fill();
   }
+  ctx.globalAlpha = 1;
 
-  // Center
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+  // Edge highlights for dimension
+  ctx.strokeStyle = lightenColor(color, 40);
+  ctx.lineWidth = 1.5;
+  ctx.globalAlpha = 0.3;
+  
   ctx.beginPath();
-  ctx.arc(0, 0, 5, 0, Math.PI * 2);
-  ctx.fill();
+  for (let i = 0; i < arms * 2; i++) {
+    const isOuter = i % 2 === 0;
+    if (!isOuter) continue;
+    
+    const radius = outerRadius - 2;
+    const angle = (Math.PI * i) / arms;
+    const x = Math.cos(angle) * radius;
+    const y = Math.sin(angle) * radius;
+    
+    if (i === 0) {
+      ctx.moveTo(x, y);
+    } else {
+      const nextAngle = (Math.PI * (i + 2)) / arms;
+      const nextX = Math.cos(nextAngle) * radius;
+      const nextY = Math.sin(nextAngle) * radius;
+      
+      const controlAngle = (angle + nextAngle) / 2;
+      const controlRadius = innerRadius * 0.85;
+      const controlX = Math.cos(controlAngle) * controlRadius;
+      const controlY = Math.sin(controlAngle) * controlRadius;
+      
+      ctx.quadraticCurveTo(controlX, controlY, nextX, nextY);
+    }
+  }
+  ctx.stroke();
+  ctx.globalAlpha = 1;
 }
