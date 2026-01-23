@@ -124,6 +124,9 @@ export function AquariumCanvas({
         drawFish(ctx, f, time);
       });
 
+      // Draw glass tank frame overlay
+      drawTankFrame(ctx, canvas.width, canvas.height, time);
+
       updateFish();
       animationRef.current = requestAnimationFrame(draw);
     };
@@ -293,13 +296,29 @@ function drawBackground(
 
   // Drifting particles (small)
   ctx.save();
-  ctx.globalAlpha = 0.25;
+  ctx.globalAlpha = 0.35;
   ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
-  for (let i = 0; i < 60; i++) {
-    const px = (i * 97) % width + Math.sin(time * 0.3 + i) * 8;
-    const py = (height * 0.2 + ((time * 10 + i * 40) % (height * 0.6)));
+  for (let i = 0; i < 120; i++) {
+    const px = (i * 97) % width + Math.sin(time * 0.3 + i) * 10;
+    const py = (height * 0.15 + ((time * 12 + i * 30) % (height * 0.7)));
     ctx.beginPath();
-    ctx.arc(px, py, 0.8 + (i % 3) * 0.3, 0, Math.PI * 2);
+    ctx.arc(px, py, 0.7 + (i % 4) * 0.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Foreground parallax plants silhouette
+  ctx.save();
+  ctx.globalAlpha = 0.18;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+  for (let i = 0; i < 6; i++) {
+    const baseX = i * (width / 6) + Math.sin(time * 0.7 + i) * 6;
+    ctx.beginPath();
+    ctx.moveTo(baseX, height);
+    ctx.quadraticCurveTo(baseX - 10, height - 40, baseX + 5, height - 90);
+    ctx.quadraticCurveTo(baseX + 12, height - 140, baseX + 2, height - 180);
+    ctx.quadraticCurveTo(baseX - 6, height - 120, baseX + 10, height - 60);
+    ctx.closePath();
     ctx.fill();
   }
   ctx.restore();
@@ -346,11 +365,12 @@ function drawBackground(
 }
 function drawFish(ctx: CanvasRenderingContext2D, fish: Fish, time: number) {
   const { x, y, color, size, direction, species, velocityX, velocityY } = fish;
+  const facing = Math.abs(velocityX) > 0.02 ? (velocityX >= 0 ? 'right' : 'left') : direction;
   const scale = size;
-  const flip = direction === 'left' ? -1 : 1;
+  const flip = facing === 'left' ? -1 : 1;
   const swimPhase = time * 3 + x * 0.01;
-  const tailWag = Math.sin(swimPhase) * 0.15 * (direction === 'left' ? -1 : 1);
-  const finWave = Math.sin(swimPhase + 1) * 0.1 * (direction === 'left' ? -1 : 1);
+  const tailWag = Math.sin(swimPhase) * 0.15 * (facing === 'left' ? -1 : 1);
+  const finWave = Math.sin(swimPhase + 1) * 0.1 * (facing === 'left' ? -1 : 1);
   const bodyTilt = Math.atan2(velocityY, Math.abs(velocityX)) * 0.4;
   const bob = Math.sin(time * 2 + x * 0.02) * 1.5;
 
@@ -2232,6 +2252,47 @@ function hashString(value: string): number {
   return Math.abs(hash);
 }
 
+function drawTankFrame(ctx: CanvasRenderingContext2D, width: number, height: number, time: number) {
+  // Glass border
+  ctx.save();
+  const borderGradient = ctx.createLinearGradient(0, 0, width, height);
+  borderGradient.addColorStop(0, 'rgba(255,255,255,0.35)');
+  borderGradient.addColorStop(0.5, 'rgba(255,255,255,0.08)');
+  borderGradient.addColorStop(1, 'rgba(255,255,255,0.25)');
+  ctx.strokeStyle = borderGradient;
+  ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, width - 6, height - 6);
+
+  // Inner glass edge
+  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(10, 10, width - 20, height - 20);
+
+  // Subtle glare
+  ctx.globalAlpha = 0.3 + Math.sin(time * 0.6) * 0.05;
+  const glareGradient = ctx.createLinearGradient(0, 0, width * 0.4, height * 0.6);
+  glareGradient.addColorStop(0, 'rgba(255,255,255,0.25)');
+  glareGradient.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = glareGradient;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(width * 0.25, 0);
+  ctx.lineTo(width * 0.4, height * 0.5);
+  ctx.lineTo(0, height * 0.7);
+  ctx.closePath();
+  ctx.fill();
+
+  // Corner highlights
+  ctx.globalAlpha = 0.4;
+  ctx.fillStyle = 'rgba(255,255,255,0.3)';
+  ctx.beginPath();
+  ctx.arc(12, 12, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(width - 12, 12, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
 function drawLobster(ctx: CanvasRenderingContext2D, color: string) {
   // Shadow
   ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
