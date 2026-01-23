@@ -11,6 +11,8 @@ interface AquariumCanvasProps {
   interactive?: boolean;
 }
 
+const AQUARIUM_BUILD = 'tank-polish-v5';
+
 export function AquariumCanvas({
   fish,
   decorations,
@@ -94,6 +96,7 @@ export function AquariumCanvas({
             velocityY = Math.max(-1, Math.min(1, velocityY));
           }
 
+          direction = velocityX >= 0 ? 'right' : 'left';
           return { ...f, x, y, velocityX, velocityY, direction };
         });
 
@@ -1613,8 +1616,17 @@ function drawPlant2(ctx: CanvasRenderingContext2D, time: number, seed: string) {
     }
     ctx.globalAlpha = 1;
     
-    ctx.restore();
-  }
+  // Visible build stamp for debugging
+  ctx.save();
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+  ctx.fillRect(16, 18, 150, 20);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '12px Inter, system-ui, sans-serif';
+  ctx.fillText(AQUARIUM_BUILD, 22, 32);
+  ctx.restore();
+}
+
 }
 
 function drawCoral(ctx: CanvasRenderingContext2D, time: number, seed: string) {
