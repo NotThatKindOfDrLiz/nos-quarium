@@ -307,6 +307,30 @@ function drawBackground(
   }
   ctx.restore();
 
+  // Surface shimmer band
+  ctx.save();
+  ctx.globalAlpha = 0.2;
+  const surfaceGradient = ctx.createLinearGradient(0, 0, 0, 40);
+  surfaceGradient.addColorStop(0, 'rgba(255,255,255,0.35)');
+  surfaceGradient.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = surfaceGradient;
+  ctx.fillRect(0, 0, width, 40);
+  
+  // Surface ripples
+  ctx.globalAlpha = 0.35;
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 4; i++) {
+    ctx.beginPath();
+    for (let x = 0; x <= width; x += 30) {
+      const y = 10 + i * 6 + Math.sin(time * 2 + x * 0.05 + i) * 2;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+
   // Foreground parallax plants silhouette
   ctx.save();
   ctx.globalAlpha = 0.18;
@@ -365,7 +389,7 @@ function drawBackground(
 }
 function drawFish(ctx: CanvasRenderingContext2D, fish: Fish, time: number) {
   const { x, y, color, size, direction, species, velocityX, velocityY } = fish;
-  const facing = Math.abs(velocityX) > 0.02 ? (velocityX >= 0 ? 'right' : 'left') : direction;
+  const facing = velocityX >= 0 ? 'right' : 'left';
   const scale = size;
   const flip = facing === 'left' ? -1 : 1;
   const swimPhase = time * 3 + x * 0.01;
@@ -2253,25 +2277,33 @@ function hashString(value: string): number {
 }
 
 function drawTankFrame(ctx: CanvasRenderingContext2D, width: number, height: number, time: number) {
-  // Glass border
   ctx.save();
+
+  // Thick outer rim
+  const rimGradient = ctx.createLinearGradient(0, 0, 0, 20);
+  rimGradient.addColorStop(0, 'rgba(255,255,255,0.55)');
+  rimGradient.addColorStop(1, 'rgba(255,255,255,0.15)');
+  ctx.fillStyle = rimGradient;
+  ctx.fillRect(0, 0, width, 14);
+
+  // Glass border
   const borderGradient = ctx.createLinearGradient(0, 0, width, height);
-  borderGradient.addColorStop(0, 'rgba(255,255,255,0.35)');
-  borderGradient.addColorStop(0.5, 'rgba(255,255,255,0.08)');
-  borderGradient.addColorStop(1, 'rgba(255,255,255,0.25)');
+  borderGradient.addColorStop(0, 'rgba(255,255,255,0.4)');
+  borderGradient.addColorStop(0.5, 'rgba(255,255,255,0.1)');
+  borderGradient.addColorStop(1, 'rgba(255,255,255,0.3)');
   ctx.strokeStyle = borderGradient;
-  ctx.lineWidth = 6;
-  ctx.strokeRect(3, 3, width - 6, height - 6);
+  ctx.lineWidth = 8;
+  ctx.strokeRect(4, 4, width - 8, height - 8);
 
   // Inner glass edge
-  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)';
   ctx.lineWidth = 2;
-  ctx.strokeRect(10, 10, width - 20, height - 20);
+  ctx.strokeRect(14, 14, width - 28, height - 28);
 
   // Subtle glare
-  ctx.globalAlpha = 0.3 + Math.sin(time * 0.6) * 0.05;
+  ctx.globalAlpha = 0.35 + Math.sin(time * 0.6) * 0.05;
   const glareGradient = ctx.createLinearGradient(0, 0, width * 0.4, height * 0.6);
-  glareGradient.addColorStop(0, 'rgba(255,255,255,0.25)');
+  glareGradient.addColorStop(0, 'rgba(255,255,255,0.35)');
   glareGradient.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = glareGradient;
   ctx.beginPath();
@@ -2283,14 +2315,27 @@ function drawTankFrame(ctx: CanvasRenderingContext2D, width: number, height: num
   ctx.fill();
 
   // Corner highlights
-  ctx.globalAlpha = 0.4;
-  ctx.fillStyle = 'rgba(255,255,255,0.3)';
+  ctx.globalAlpha = 0.45;
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
   ctx.beginPath();
-  ctx.arc(12, 12, 6, 0, Math.PI * 2);
+  ctx.arc(14, 14, 8, 0, Math.PI * 2);
   ctx.fill();
   ctx.beginPath();
-  ctx.arc(width - 12, 12, 6, 0, Math.PI * 2);
+  ctx.arc(width - 14, 14, 8, 0, Math.PI * 2);
   ctx.fill();
+
+  // Waterline glass refraction
+  ctx.globalAlpha = 0.2;
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let x = 0; x <= width; x += 20) {
+    const y = 16 + Math.sin(time * 2 + x * 0.05) * 1.2;
+    if (x === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
   ctx.restore();
 }
 function drawLobster(ctx: CanvasRenderingContext2D, color: string) {
