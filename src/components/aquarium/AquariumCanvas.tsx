@@ -116,7 +116,7 @@ export function AquariumCanvas({
 
       // Draw decorations
       decorations.forEach((decoration) => {
-        drawDecoration(ctx, decoration);
+        drawDecoration(ctx, decoration, time);
       });
 
       // Draw fish
@@ -189,13 +189,13 @@ function drawBackground(
   background: BackgroundType,
   time: number
 ) {
-  const gradients: Record<BackgroundType, { start: string; end: string; glow: string; mid?: string }> = {
-    ocean: { start: '#0a4d68', mid: '#0f6b8f', end: '#05BFDB', glow: '#1ad1ff' },
-    reef: { start: '#1e3a5f', mid: '#2e5a84', end: '#4facfe', glow: '#7ad7ff' },
-    freshwater: { start: '#2e5266', mid: '#4f7c91', end: '#6dd5ed', glow: '#8df0ff' },
-    tropical: { start: '#134e5e', mid: '#2f8a6f', end: '#71b280', glow: '#a7f3d0' },
-    deep: { start: '#000428', mid: '#002a5e', end: '#004e92', glow: '#3b82f6' },
-    sunset: { start: '#ff6b6b', mid: '#ff9a8b', end: '#feca57', glow: '#ffd166' },
+  const gradients: Record<BackgroundType, { start: string; end: string; glow: string; mid?: string; sand: string }> = {
+    ocean: { start: '#0a4d68', mid: '#0f6b8f', end: '#05BFDB', glow: '#1ad1ff', sand: '#c2a36b' },
+    reef: { start: '#1e3a5f', mid: '#2e5a84', end: '#4facfe', glow: '#7ad7ff', sand: '#d3b17b' },
+    freshwater: { start: '#2e5266', mid: '#4f7c91', end: '#6dd5ed', glow: '#8df0ff', sand: '#c9b38a' },
+    tropical: { start: '#134e5e', mid: '#2f8a6f', end: '#71b280', glow: '#a7f3d0', sand: '#d7c08a' },
+    deep: { start: '#000428', mid: '#002a5e', end: '#004e92', glow: '#3b82f6', sand: '#8e7a5a' },
+    sunset: { start: '#ff6b6b', mid: '#ff9a8b', end: '#feca57', glow: '#ffd166', sand: '#e0c28c' },
   };
 
   const colors = gradients[background];
@@ -206,6 +206,22 @@ function drawBackground(
 
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, width, height);
+
+  // Parallax distant hills
+  ctx.save();
+  ctx.globalAlpha = 0.15;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+  ctx.beginPath();
+  ctx.moveTo(0, height * 0.85);
+  for (let x = 0; x <= width; x += 80) {
+    const y = height * 0.85 + Math.sin((x + time * 10) * 0.02) * 10;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(width, height);
+  ctx.lineTo(0, height);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
 
   // Subtle light rays
   ctx.save();
@@ -232,7 +248,7 @@ function drawBackground(
   ctx.globalAlpha = 0.12;
   ctx.strokeStyle = colors.glow;
   ctx.lineWidth = 1.5;
-  for (let y = 40; y < height; y += 60) {
+  for (let y = 40; y < height * 0.8; y += 60) {
     ctx.beginPath();
     for (let x = 0; x <= width; x += 40) {
       const waveY = y + Math.sin(time * 1.2 + x * 0.02 + y * 0.01) * 4;
@@ -240,6 +256,51 @@ function drawBackground(
       else ctx.lineTo(x, waveY);
     }
     ctx.stroke();
+  }
+  ctx.restore();
+
+  // Sand bed with texture
+  const sandHeight = 80;
+  const sandY = height - sandHeight;
+  const sandGradient = ctx.createLinearGradient(0, sandY, 0, height);
+  sandGradient.addColorStop(0, lightenColor(colors.sand, 5));
+  sandGradient.addColorStop(1, darkenColor(colors.sand, 15));
+  ctx.fillStyle = sandGradient;
+  ctx.beginPath();
+  ctx.moveTo(0, sandY + Math.sin(time * 0.6) * 2);
+  for (let x = 0; x <= width; x += 40) {
+    const y = sandY + Math.sin(time * 0.8 + x * 0.03) * 4;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(width, height);
+  ctx.lineTo(0, height);
+  ctx.closePath();
+  ctx.fill();
+
+  // Sand texture dots
+  ctx.save();
+  ctx.globalAlpha = 0.25;
+  for (let i = 0; i < 200; i++) {
+    const sx = (i * 37) % width;
+    const sy = sandY + ((i * 53) % sandHeight);
+    const size = (i % 3) * 0.6 + 0.5;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.1)';
+    ctx.beginPath();
+    ctx.arc(sx, sy, size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Drifting particles (small)
+  ctx.save();
+  ctx.globalAlpha = 0.25;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+  for (let i = 0; i < 60; i++) {
+    const px = (i * 97) % width + Math.sin(time * 0.3 + i) * 8;
+    const py = (height * 0.2 + ((time * 10 + i * 40) % (height * 0.6)));
+    ctx.beginPath();
+    ctx.arc(px, py, 0.8 + (i % 3) * 0.3, 0, Math.PI * 2);
+    ctx.fill();
   }
   ctx.restore();
 
@@ -266,8 +327,23 @@ function drawBackground(
     ctx.stroke();
   }
   ctx.restore();
-}
 
+  // Soft water distortion overlay
+  ctx.save();
+  ctx.globalAlpha = 0.05;
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx.lineWidth = 1;
+  for (let y = 0; y < height; y += 30) {
+    ctx.beginPath();
+    for (let x = 0; x <= width; x += 20) {
+      const distortion = Math.sin(time * 1.5 + x * 0.03 + y * 0.04) * 2;
+      if (x === 0) ctx.moveTo(x, y + distortion);
+      else ctx.lineTo(x, y + distortion);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
 function drawFish(ctx: CanvasRenderingContext2D, fish: Fish, time: number) {
   const { x, y, color, size, direction, species, velocityX, velocityY } = fish;
   const scale = size;
@@ -282,6 +358,15 @@ function drawFish(ctx: CanvasRenderingContext2D, fish: Fish, time: number) {
   ctx.translate(x, y + bob);
   ctx.scale(flip * scale, scale);
   ctx.rotate(bodyTilt);
+
+  // Soft shadow for depth
+  ctx.save();
+  ctx.globalAlpha = 0.15;
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  ctx.beginPath();
+  ctx.ellipse(0, 18, 18, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
 
   // Draw fish based on species
   switch (species) {
@@ -1068,7 +1153,7 @@ function drawKoi(ctx: CanvasRenderingContext2D, color: string, tailWag: number, 
   ctx.globalAlpha = 1;
 }
 
-function drawDecoration(ctx: CanvasRenderingContext2D, decoration: Decoration) {
+function drawDecoration(ctx: CanvasRenderingContext2D, decoration: Decoration, time: number) {
   const { type, x, y, scale } = decoration;
 
   ctx.save();
@@ -1083,13 +1168,13 @@ function drawDecoration(ctx: CanvasRenderingContext2D, decoration: Decoration) {
       drawTreasure(ctx);
       break;
     case 'plant1':
-      drawPlant1(ctx);
+      drawPlant1(ctx, time, decoration.id);
       break;
     case 'plant2':
-      drawPlant2(ctx);
+      drawPlant2(ctx, time, decoration.id);
       break;
     case 'coral':
-      drawCoral(ctx);
+      drawCoral(ctx, time, decoration.id);
       break;
     case 'rock':
       drawRock(ctx);
@@ -1362,16 +1447,17 @@ function drawTreasure(ctx: CanvasRenderingContext2D) {
   ctx.fill();
 }
 
-function drawPlant1(ctx: CanvasRenderingContext2D) {
+function drawPlant1(ctx: CanvasRenderingContext2D, time: number, seed: string) {
   // Seaweed/Kelp with realistic gradient and sway
+  const seedValue = hashString(seed);
   
   for (let i = 0; i < 7; i++) {
     const xOffset = i * 6 - 18;
-    const sway = Math.sin(i * 0.5) * 3;
-    const height = 45 + Math.random() * 15;
+    const wave = Math.sin(time * 1.2 + seedValue * 0.1 + i) * 4;
+    const height = 45 + ((seedValue + i * 13) % 15);
     
     // Create gradient for each blade
-    const bladeGradient = ctx.createLinearGradient(xOffset, 0, xOffset + sway, -height);
+    const bladeGradient = ctx.createLinearGradient(xOffset, 0, xOffset + wave, -height);
     bladeGradient.addColorStop(0, darkenColor('#2d5016', 15));
     bladeGradient.addColorStop(0.3, '#2d5016');
     bladeGradient.addColorStop(0.6, '#3a6b1f');
@@ -1385,12 +1471,13 @@ function drawPlant1(ctx: CanvasRenderingContext2D) {
     ctx.beginPath();
     ctx.moveTo(xOffset, 0);
     
-    const segments = 4;
+    const segments = 5;
     for (let s = 1; s <= segments; s++) {
       const y = -(height * s) / segments;
-      const x = xOffset + Math.sin(s * 0.8 + i * 0.3) * (4 + s);
+      const sway = Math.sin(time * 1.4 + s * 0.8 + i * 0.4 + seedValue) * (3 + s);
+      const x = xOffset + sway;
       ctx.quadraticCurveTo(
-        xOffset + Math.sin((s - 0.5) * 0.8 + i * 0.3) * (3 + s),
+        xOffset + Math.sin(time * 1.2 + (s - 0.5) * 0.8 + i * 0.3 + seedValue) * (2 + s),
         -(height * (s - 0.5)) / segments,
         x,
         y
@@ -1406,7 +1493,8 @@ function drawPlant1(ctx: CanvasRenderingContext2D) {
     ctx.moveTo(xOffset, 0);
     for (let s = 1; s <= segments; s++) {
       const y = -(height * s) / segments;
-      const x = xOffset + Math.sin(s * 0.8 + i * 0.3) * (4 + s);
+      const sway = Math.sin(time * 1.4 + s * 0.8 + i * 0.4 + seedValue) * (3 + s);
+      const x = xOffset + sway;
       ctx.lineTo(x, y);
     }
     ctx.stroke();
@@ -1414,10 +1502,11 @@ function drawPlant1(ctx: CanvasRenderingContext2D) {
   }
 }
 
-function drawPlant2(ctx: CanvasRenderingContext2D) {
+function drawPlant2(ctx: CanvasRenderingContext2D, time: number, seed: string) {
   // Leafy aquatic plant with gradient leaves
+  const seedValue = hashString(seed) * 0.1;
   
-  // Stem
+  // Stem (swaying)
   const stemGradient = ctx.createLinearGradient(0, 0, 0, -45);
   stemGradient.addColorStop(0, '#0d7a3a');
   stemGradient.addColorStop(1, '#16a34a');
@@ -1427,18 +1516,21 @@ function drawPlant2(ctx: CanvasRenderingContext2D) {
   ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.moveTo(0, 0);
-  ctx.quadraticCurveTo(-2, -20, 0, -45);
+  const stemSway = Math.sin(time * 1.1 + seedValue) * 4;
+  ctx.quadraticCurveTo(stemSway * 0.4, -20, stemSway, -45);
   ctx.stroke();
   
   // Draw leaves with gradients
   for (let i = 0; i < 9; i++) {
     const y = -i * 5 - 8;
     const x = (i % 2 ? 1 : -1) * (3 + i * 0.5);
-    const rotation = (i % 2) * 0.6 - 0.3;
+    const baseRotation = (i % 2) * 0.6 - 0.3;
+    const sway = Math.sin(time * 1.5 + i * 0.4 + seedValue) * 0.2;
+    const rotation = baseRotation + sway;
     const size = 10 - i * 0.5;
     
     ctx.save();
-    ctx.translate(x, y);
+    ctx.translate(x + stemSway * (i / 10), y);
     ctx.rotate(rotation);
     
     // Leaf gradient
@@ -1481,14 +1573,16 @@ function drawPlant2(ctx: CanvasRenderingContext2D) {
   }
 }
 
-function drawCoral(ctx: CanvasRenderingContext2D) {
+function drawCoral(ctx: CanvasRenderingContext2D, time: number, seed: string) {
   // Beautiful branching coral with gradient and polyps
+  const seedValue = hashString(seed);
   
   const drawBranch = (startX: number, startY: number, angle: number, length: number, thickness: number, depth: number) => {
     if (depth === 0 || length < 5) return;
     
-    const endX = startX + Math.cos(angle) * length;
-    const endY = startY + Math.sin(angle) * length;
+    const sway = Math.sin(time * 0.8 + seedValue * 0.01 + depth) * 0.15;
+    const endX = startX + Math.cos(angle + sway) * length;
+    const endY = startY + Math.sin(angle + sway) * length;
     
     // Branch gradient
     const branchGradient = ctx.createLinearGradient(startX, startY, endX, endY);
@@ -1527,26 +1621,27 @@ function drawCoral(ctx: CanvasRenderingContext2D) {
     // Polyps on branch
     if (depth <= 2) {
       for (let i = 0; i < 3; i++) {
-        const t = Math.random();
+        const t = ((seedValue + i * 17) % 100) / 100;
         const px = startX + (endX - startX) * t;
         const py = startY + (endY - startY) * t;
+        const pulse = Math.sin(time * 2 + i) * 0.3 + 1;
         
         // Polyp body
-        const polypGradient = ctx.createRadialGradient(px, py, 0, px, py, 2.5);
+        const polypGradient = ctx.createRadialGradient(px, py, 0, px, py, 2.5 * pulse);
         polypGradient.addColorStop(0, '#ffd700');
         polypGradient.addColorStop(0.6, '#ffaa00');
         polypGradient.addColorStop(1, '#ff8800');
         
         ctx.fillStyle = polypGradient;
         ctx.beginPath();
-        ctx.arc(px, py, 2, 0, Math.PI * 2);
+        ctx.arc(px, py, 2 * pulse, 0, Math.PI * 2);
         ctx.fill();
         
         // Polyp tentacles
         ctx.strokeStyle = 'rgba(255, 215, 0, 0.6)';
         ctx.lineWidth = 0.5;
         for (let t = 0; t < 8; t++) {
-          const tentAngle = (Math.PI * 2 * t) / 8;
+          const tentAngle = (Math.PI * 2 * t) / 8 + time * 0.5;
           ctx.beginPath();
           ctx.moveTo(px, py);
           ctx.lineTo(px + Math.cos(tentAngle) * 3, py + Math.sin(tentAngle) * 3);
@@ -2126,6 +2221,15 @@ function darkenColor(hslColor: string, percent: number): string {
   const s = match[2];
   const l = Math.max(0, parseInt(match[3]) - percent);
   return `hsl(${h}, ${s}%, ${l}%)`;
+}
+
+function hashString(value: string): number {
+  let hash = 0;
+  for (let i = 0; i < value.length; i++) {
+    hash = ((hash << 5) - hash) + value.charCodeAt(i);
+    hash |= 0;
+  }
+  return Math.abs(hash);
 }
 
 function drawLobster(ctx: CanvasRenderingContext2D, color: string) {
