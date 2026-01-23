@@ -70,24 +70,28 @@ export function AquariumCanvas({
             }
           } else {
             // Swimming fish - normal behavior
-            // Update position
-            x += velocityX;
-            y += velocityY;
+          // Update position
+          x += velocityX;
+          y += velocityY;
 
-            // Bounce off walls
-            if (x <= 0 || x >= canvas.width - 40) {
-              velocityX = -velocityX;
-              direction = velocityX > 0 ? 'right' : 'left';
-            }
-            if (y <= 0 || y >= canvas.height - 30) {
-              velocityY = -velocityY;
-            }
+          // Gently steer fish to face their movement direction
+          if (Math.abs(velocityX) > 0.02) {
+            direction = velocityX > 0 ? 'right' : 'left';
+          }
 
-            // Random direction changes
-            if (Math.random() < 0.01) {
-              velocityY += (Math.random() - 0.5) * 0.5;
-              velocityY = Math.max(-1, Math.min(1, velocityY));
-            }
+          // Bounce off walls
+          if (x <= 0 || x >= canvas.width - 40) {
+            velocityX = -velocityX;
+            direction = velocityX > 0 ? 'right' : 'left';
+          }
+          if (y <= 0 || y >= canvas.height - 30) {
+            velocityY = -velocityY;
+          }
+
+          // Random direction changes
+          if (Math.random() < 0.01) {
+            velocityY += (Math.random() - 0.5) * 0.5;
+            velocityY = Math.max(-1, Math.min(1, velocityY));
           }
 
           return { ...f, x, y, velocityX, velocityY, direction };
@@ -102,11 +106,13 @@ export function AquariumCanvas({
     };
 
     const draw = () => {
+      const time = performance.now() / 1000;
+
       // Clear canvas
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       // Draw background
-      drawBackground(ctx, canvas.width, canvas.height, background);
+      drawBackground(ctx, canvas.width, canvas.height, background, time);
 
       // Draw decorations
       decorations.forEach((decoration) => {
@@ -115,7 +121,7 @@ export function AquariumCanvas({
 
       // Draw fish
       localFish.forEach((f) => {
-        drawFish(ctx, f);
+        drawFish(ctx, f, time);
       });
 
       updateFish();
@@ -180,72 +186,128 @@ function drawBackground(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
-  background: BackgroundType
+  background: BackgroundType,
+  time: number
 ) {
-  const gradients: Record<BackgroundType, { start: string; end: string }> = {
-    ocean: { start: '#0a4d68', end: '#05BFDB' },
-    reef: { start: '#1e3a5f', end: '#4facfe' },
-    freshwater: { start: '#2e5266', end: '#6dd5ed' },
-    tropical: { start: '#134e5e', end: '#71b280' },
-    deep: { start: '#000428', end: '#004e92' },
-    sunset: { start: '#ff6b6b', end: '#feca57' },
+  const gradients: Record<BackgroundType, { start: string; end: string; glow: string; mid?: string }> = {
+    ocean: { start: '#0a4d68', mid: '#0f6b8f', end: '#05BFDB', glow: '#1ad1ff' },
+    reef: { start: '#1e3a5f', mid: '#2e5a84', end: '#4facfe', glow: '#7ad7ff' },
+    freshwater: { start: '#2e5266', mid: '#4f7c91', end: '#6dd5ed', glow: '#8df0ff' },
+    tropical: { start: '#134e5e', mid: '#2f8a6f', end: '#71b280', glow: '#a7f3d0' },
+    deep: { start: '#000428', mid: '#002a5e', end: '#004e92', glow: '#3b82f6' },
+    sunset: { start: '#ff6b6b', mid: '#ff9a8b', end: '#feca57', glow: '#ffd166' },
   };
 
   const colors = gradients[background];
   const gradient = ctx.createLinearGradient(0, 0, 0, height);
   gradient.addColorStop(0, colors.start);
+  if (colors.mid) gradient.addColorStop(0.5, colors.mid);
   gradient.addColorStop(1, colors.end);
 
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, width, height);
 
-  // Draw bubbles
-  for (let i = 0; i < 20; i++) {
-    const x = Math.random() * width;
-    const y = Math.random() * height;
-    const radius = Math.random() * 3 + 1;
-
+  // Subtle light rays
+  ctx.save();
+  ctx.globalAlpha = 0.08;
+  for (let i = 0; i < 6; i++) {
+    const x = (width / 6) * i + Math.sin(time * 0.3 + i) * 12;
+    const rayGradient = ctx.createLinearGradient(x, 0, x + 40, height);
+    rayGradient.addColorStop(0, 'rgba(255, 255, 255, 0.2)');
+    rayGradient.addColorStop(0.4, 'rgba(255, 255, 255, 0.05)');
+    rayGradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = rayGradient;
     ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + 40, 0);
+    ctx.lineTo(x + 80, height);
+    ctx.lineTo(x + 20, height);
+    ctx.closePath();
     ctx.fill();
   }
+  ctx.restore();
+
+  // Water caustics (moving light patterns)
+  ctx.save();
+  ctx.globalAlpha = 0.12;
+  ctx.strokeStyle = colors.glow;
+  ctx.lineWidth = 1.5;
+  for (let y = 40; y < height; y += 60) {
+    ctx.beginPath();
+    for (let x = 0; x <= width; x += 40) {
+      const waveY = y + Math.sin(time * 1.2 + x * 0.02 + y * 0.01) * 4;
+      if (x === 0) ctx.moveTo(x, waveY);
+      else ctx.lineTo(x, waveY);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Subtle vignette
+  const vignette = ctx.createRadialGradient(width / 2, height / 2, 100, width / 2, height / 2, width * 0.7);
+  vignette.addColorStop(0, 'rgba(0,0,0,0)');
+  vignette.addColorStop(1, 'rgba(0,0,0,0.2)');
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, width, height);
+
+  // Animated bubbles
+  ctx.save();
+  ctx.globalAlpha = 0.35;
+  for (let i = 0; i < 30; i++) {
+    const bubbleX = (i * 131) % width + Math.sin(time * 0.5 + i) * 10;
+    const bubbleY = (height - ((time * 30 + i * 60) % height));
+    const radius = 1.5 + (i % 4);
+    ctx.beginPath();
+    ctx.arc(bubbleX, bubbleY, radius, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+    ctx.lineWidth = 0.5;
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
-function drawFish(ctx: CanvasRenderingContext2D, fish: Fish) {
-  const { x, y, color, size, direction, species } = fish;
+function drawFish(ctx: CanvasRenderingContext2D, fish: Fish, time: number) {
+  const { x, y, color, size, direction, species, velocityX, velocityY } = fish;
   const scale = size;
   const flip = direction === 'left' ? -1 : 1;
+  const swimPhase = time * 3 + x * 0.01;
+  const tailWag = Math.sin(swimPhase) * 0.15 * (direction === 'left' ? -1 : 1);
+  const finWave = Math.sin(swimPhase + 1) * 0.1 * (direction === 'left' ? -1 : 1);
+  const bodyTilt = Math.atan2(velocityY, Math.abs(velocityX)) * 0.4;
+  const bob = Math.sin(time * 2 + x * 0.02) * 1.5;
 
   ctx.save();
-  ctx.translate(x, y);
+  ctx.translate(x, y + bob);
   ctx.scale(flip * scale, scale);
+  ctx.rotate(bodyTilt);
 
   // Draw fish based on species
   switch (species) {
     case 'tropical':
-      drawTropicalFish(ctx, color);
+      drawTropicalFish(ctx, color, tailWag, finWave);
       break;
     case 'goldfish':
-      drawGoldfish(ctx, color);
+      drawGoldfish(ctx, color, tailWag, finWave);
       break;
     case 'angelfish':
-      drawAngelfish(ctx, color);
+      drawAngelfish(ctx, color, tailWag, finWave);
       break;
     case 'clownfish':
-      drawClownfish(ctx);
+      drawClownfish(ctx, tailWag, finWave);
       break;
     case 'beta':
-      drawBetaFish(ctx, color);
+      drawBetaFish(ctx, color, tailWag, finWave);
       break;
     case 'guppy':
-      drawGuppy(ctx, color);
+      drawGuppy(ctx, color, tailWag, finWave);
       break;
     case 'neon':
-      drawNeonTetra(ctx);
+      drawNeonTetra(ctx, tailWag, finWave);
       break;
     case 'koi':
-      drawKoi(ctx, color);
+      drawKoi(ctx, color, tailWag, finWave);
       break;
     case 'crab':
       drawCrab(ctx, color);
@@ -261,315 +323,749 @@ function drawFish(ctx: CanvasRenderingContext2D, fish: Fish) {
   ctx.restore();
 }
 
-function drawTropicalFish(ctx: CanvasRenderingContext2D, color: string) {
+function drawTropicalFish(ctx: CanvasRenderingContext2D, color: string, tailWag: number, finWave: number) {
+  // Body gradient
+  const bodyGradient = ctx.createRadialGradient(5, -5, 0, 0, 0, 25);
+  bodyGradient.addColorStop(0, lightenColor(color, 20));
+  bodyGradient.addColorStop(0.6, color);
+  bodyGradient.addColorStop(1, darkenColor(color, 20));
+
   // Body
   ctx.beginPath();
   ctx.ellipse(0, 0, 25, 15, 0, 0, Math.PI * 2);
-  ctx.fillStyle = color;
+  ctx.fillStyle = bodyGradient;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = darkenColor(color, 30);
+  ctx.lineWidth = 1.2;
   ctx.stroke();
 
-  // Tail
+  // Tail (animated)
+  ctx.save();
+  ctx.translate(-25, 0);
+  ctx.rotate(tailWag);
   ctx.beginPath();
-  ctx.moveTo(-25, 0);
-  ctx.lineTo(-35, -10);
-  ctx.lineTo(-35, 10);
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-12, -10);
+  ctx.lineTo(-12, 10);
   ctx.closePath();
-  ctx.fillStyle = color;
+  ctx.fillStyle = lightenColor(color, 10);
   ctx.fill();
   ctx.stroke();
+  ctx.restore();
 
-  // Eye
+  // Dorsal fin (animated)
+  ctx.save();
+  ctx.translate(-2, -12);
+  ctx.rotate(finWave);
   ctx.beginPath();
-  ctx.arc(15, -5, 3, 0, Math.PI * 2);
-  ctx.fillStyle = 'white';
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(15, -5, 1.5, 0, Math.PI * 2);
-  ctx.fillStyle = 'black';
-  ctx.fill();
-
-  // Fins
-  ctx.beginPath();
-  ctx.moveTo(0, -15);
-  ctx.lineTo(-5, -25);
-  ctx.lineTo(5, -15);
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-6, -12);
+  ctx.lineTo(6, -4);
   ctx.closePath();
-  ctx.fillStyle = color;
+  ctx.fillStyle = lightenColor(color, 15);
   ctx.globalAlpha = 0.7;
   ctx.fill();
   ctx.globalAlpha = 1;
+  ctx.restore();
+
+  // Pectoral fin
+  ctx.save();
+  ctx.translate(8, 5);
+  ctx.rotate(-finWave * 1.5);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 6, 4, 0.2, 0, Math.PI * 2);
+  ctx.fillStyle = lightenColor(color, 20);
+  ctx.globalAlpha = 0.6;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  // Eye
+  ctx.beginPath();
+  ctx.arc(15, -5, 3.5, 0, Math.PI * 2);
+  ctx.fillStyle = 'white';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+  ctx.lineWidth = 0.5;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(15.5, -5, 1.7, 0, Math.PI * 2);
+  ctx.fillStyle = 'black';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(14.5, -6, 0.8, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  ctx.fill();
+
+  // Stripes
+  ctx.globalAlpha = 0.3;
+  ctx.strokeStyle = lightenColor(color, 35);
+  ctx.lineWidth = 2;
+  for (let i = -2; i <= 2; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * 6, -10);
+    ctx.lineTo(i * 6, 10);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
 }
 
-function drawGoldfish(ctx: CanvasRenderingContext2D, color: string) {
+function drawGoldfish(ctx: CanvasRenderingContext2D, color: string, tailWag: number, finWave: number) {
+  const bodyGradient = ctx.createRadialGradient(6, -6, 0, 0, 0, 28);
+  bodyGradient.addColorStop(0, lightenColor(color, 25));
+  bodyGradient.addColorStop(0.7, color);
+  bodyGradient.addColorStop(1, darkenColor(color, 25));
+
   // Body
   ctx.beginPath();
   ctx.ellipse(0, 0, 28, 18, 0, 0, Math.PI * 2);
-  ctx.fillStyle = color;
+  ctx.fillStyle = bodyGradient;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = darkenColor(color, 30);
+  ctx.lineWidth = 1.2;
   ctx.stroke();
 
-  // Tail
+  // Tail (flowing)
+  ctx.save();
+  ctx.translate(-28, 0);
+  ctx.rotate(tailWag * 1.2);
   ctx.beginPath();
-  ctx.moveTo(-28, 0);
-  ctx.quadraticCurveTo(-38, -15, -40, -20);
-  ctx.quadraticCurveTo(-35, 0, -40, 20);
-  ctx.quadraticCurveTo(-38, 15, -28, 0);
-  ctx.fillStyle = color;
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-10, -12, -18, -20);
+  ctx.quadraticCurveTo(-12, 0, -18, 20);
+  ctx.quadraticCurveTo(-10, 12, 0, 0);
+  ctx.fillStyle = lightenColor(color, 10);
+  ctx.globalAlpha = 0.8;
   ctx.fill();
+  ctx.globalAlpha = 1;
   ctx.stroke();
+  ctx.restore();
+
+  // Dorsal fin
+  ctx.save();
+  ctx.translate(-2, -16);
+  ctx.rotate(finWave);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-6, -14, 6, -10);
+  ctx.closePath();
+  ctx.fillStyle = lightenColor(color, 20);
+  ctx.globalAlpha = 0.7;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  // Pectoral fin
+  ctx.save();
+  ctx.translate(8, 6);
+  ctx.rotate(-finWave);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 7, 4, 0.2, 0, Math.PI * 2);
+  ctx.fillStyle = lightenColor(color, 25);
+  ctx.globalAlpha = 0.6;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.restore();
 
   // Eye
   ctx.beginPath();
-  ctx.arc(18, -8, 4, 0, Math.PI * 2);
+  ctx.arc(18, -8, 4.2, 0, Math.PI * 2);
   ctx.fillStyle = 'white';
   ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+  ctx.lineWidth = 0.6;
+  ctx.stroke();
   ctx.beginPath();
-  ctx.arc(18, -8, 2, 0, Math.PI * 2);
+  ctx.arc(18.7, -8, 2, 0, Math.PI * 2);
   ctx.fillStyle = 'black';
   ctx.fill();
+  ctx.beginPath();
+  ctx.arc(17.5, -9, 1, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  ctx.fill();
+
+  // Scale shimmer
+  ctx.globalAlpha = 0.2;
+  ctx.strokeStyle = lightenColor(color, 35);
+  ctx.lineWidth = 1;
+  for (let i = -15; i <= 15; i += 6) {
+    ctx.beginPath();
+    ctx.arc(i, 0, 10, -0.6, 0.6);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
 }
 
-function drawAngelfish(ctx: CanvasRenderingContext2D, color: string) {
+function drawAngelfish(ctx: CanvasRenderingContext2D, color: string, tailWag: number, finWave: number) {
+  const bodyGradient = ctx.createRadialGradient(5, -8, 0, 0, 0, 30);
+  bodyGradient.addColorStop(0, lightenColor(color, 20));
+  bodyGradient.addColorStop(0.6, color);
+  bodyGradient.addColorStop(1, darkenColor(color, 20));
+
   // Body
   ctx.beginPath();
   ctx.ellipse(0, 0, 20, 30, 0, 0, Math.PI * 2);
-  ctx.fillStyle = color;
+  ctx.fillStyle = bodyGradient;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
+  ctx.strokeStyle = darkenColor(color, 30);
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  // Dorsal fin (animated)
+  ctx.save();
+  ctx.translate(0, -30);
+  ctx.rotate(finWave * 0.6);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-12, -20);
+  ctx.lineTo(12, -15);
+  ctx.closePath();
+  ctx.fillStyle = lightenColor(color, 15);
+  ctx.globalAlpha = 0.8;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  // Ventral fin (long, flowing)
+  ctx.save();
+  ctx.translate(0, 30);
+  ctx.rotate(-finWave * 0.6);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-10, 22);
+  ctx.lineTo(10, 18);
+  ctx.closePath();
+  ctx.fillStyle = lightenColor(color, 10);
+  ctx.globalAlpha = 0.7;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  // Tail (animated)
+  ctx.save();
+  ctx.translate(-20, 0);
+  ctx.rotate(tailWag * 1.2);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-12, -15);
+  ctx.lineTo(-12, 15);
+  ctx.closePath();
+  ctx.fillStyle = lightenColor(color, 5);
+  ctx.fill();
+  ctx.strokeStyle = darkenColor(color, 30);
   ctx.lineWidth = 1;
   ctx.stroke();
+  ctx.restore();
 
-  // Top fin
+  // Pectoral fin
+  ctx.save();
+  ctx.translate(10, 8);
+  ctx.rotate(finWave * 1.3);
   ctx.beginPath();
-  ctx.moveTo(0, -30);
-  ctx.lineTo(-10, -45);
-  ctx.lineTo(10, -30);
-  ctx.closePath();
-  ctx.fillStyle = color;
+  ctx.ellipse(0, 0, 6, 4, 0.2, 0, Math.PI * 2);
+  ctx.fillStyle = lightenColor(color, 20);
+  ctx.globalAlpha = 0.5;
   ctx.fill();
-  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.restore();
 
-  // Bottom fin
-  ctx.beginPath();
-  ctx.moveTo(0, 30);
-  ctx.lineTo(-10, 45);
-  ctx.lineTo(10, 30);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Tail
-  ctx.beginPath();
-  ctx.moveTo(-20, 0);
-  ctx.lineTo(-30, -15);
-  ctx.lineTo(-30, 15);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+  // Vertical stripes
+  ctx.globalAlpha = 0.25;
+  ctx.strokeStyle = darkenColor(color, 35);
+  ctx.lineWidth = 2;
+  for (let i = -1; i <= 1; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * 6, -25);
+    ctx.lineTo(i * 6, 25);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
 
   // Eye
   ctx.beginPath();
-  ctx.arc(12, -10, 3, 0, Math.PI * 2);
+  ctx.arc(12, -10, 3.5, 0, Math.PI * 2);
   ctx.fillStyle = 'white';
   ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+  ctx.lineWidth = 0.5;
+  ctx.stroke();
   ctx.beginPath();
-  ctx.arc(12, -10, 1.5, 0, Math.PI * 2);
+  ctx.arc(12.5, -10, 1.6, 0, Math.PI * 2);
   ctx.fillStyle = 'black';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(11.5, -11, 0.8, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
   ctx.fill();
 }
 
-function drawClownfish(ctx: CanvasRenderingContext2D) {
-  // Body (orange)
+function drawClownfish(ctx: CanvasRenderingContext2D, tailWag: number, finWave: number) {
+  const baseColor = '#ff8c42';
+  const bodyGradient = ctx.createRadialGradient(5, -5, 0, 0, 0, 25);
+  bodyGradient.addColorStop(0, lightenColor(baseColor, 20));
+  bodyGradient.addColorStop(0.7, baseColor);
+  bodyGradient.addColorStop(1, darkenColor(baseColor, 20));
+
+  // Body
   ctx.beginPath();
   ctx.ellipse(0, 0, 25, 15, 0, 0, Math.PI * 2);
-  ctx.fillStyle = '#ff8c42';
+  ctx.fillStyle = bodyGradient;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = darkenColor(baseColor, 30);
+  ctx.lineWidth = 1.2;
   ctx.stroke();
 
-  // White stripes
-  ctx.fillStyle = 'white';
-  ctx.fillRect(-8, -15, 6, 30);
-  ctx.fillRect(8, -15, 6, 30);
+  // White stripes with black borders
+  const drawStripe = (x: number) => {
+    ctx.fillStyle = 'white';
+    ctx.fillRect(x, -14, 6, 28);
+    ctx.strokeStyle = '#1a1a1a';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, -14, 6, 28);
+  };
+  drawStripe(-8);
+  drawStripe(8);
 
   // Tail
+  ctx.save();
+  ctx.translate(-25, 0);
+  ctx.rotate(tailWag * 1.1);
   ctx.beginPath();
-  ctx.moveTo(-25, 0);
-  ctx.lineTo(-35, -12);
-  ctx.lineTo(-35, 12);
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-12, -10);
+  ctx.lineTo(-12, 10);
   ctx.closePath();
-  ctx.fillStyle = '#ff8c42';
+  ctx.fillStyle = lightenColor(baseColor, 5);
   ctx.fill();
   ctx.stroke();
+  ctx.restore();
+
+  // Dorsal fin
+  ctx.save();
+  ctx.translate(-2, -13);
+  ctx.rotate(finWave);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-4, -10);
+  ctx.lineTo(4, -6);
+  ctx.closePath();
+  ctx.fillStyle = lightenColor(baseColor, 15);
+  ctx.globalAlpha = 0.7;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  // Pectoral fin
+  ctx.save();
+  ctx.translate(8, 6);
+  ctx.rotate(-finWave * 1.2);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 5, 3, 0.2, 0, Math.PI * 2);
+  ctx.fillStyle = lightenColor(baseColor, 20);
+  ctx.globalAlpha = 0.6;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.restore();
 
   // Eye
   ctx.beginPath();
-  ctx.arc(15, -5, 3, 0, Math.PI * 2);
+  ctx.arc(15, -5, 3.5, 0, Math.PI * 2);
   ctx.fillStyle = 'white';
   ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+  ctx.lineWidth = 0.5;
+  ctx.stroke();
   ctx.beginPath();
-  ctx.arc(15, -5, 1.5, 0, Math.PI * 2);
+  ctx.arc(15.5, -5, 1.6, 0, Math.PI * 2);
   ctx.fillStyle = 'black';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(14.5, -6, 0.8, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
   ctx.fill();
 }
 
-function drawBetaFish(ctx: CanvasRenderingContext2D, color: string) {
+function drawBetaFish(ctx: CanvasRenderingContext2D, color: string, tailWag: number, finWave: number) {
+  const bodyGradient = ctx.createRadialGradient(5, -5, 0, 0, 0, 20);
+  bodyGradient.addColorStop(0, lightenColor(color, 20));
+  bodyGradient.addColorStop(0.7, color);
+  bodyGradient.addColorStop(1, darkenColor(color, 20));
+
   // Body
   ctx.beginPath();
   ctx.ellipse(0, 0, 20, 12, 0, 0, Math.PI * 2);
-  ctx.fillStyle = color;
+  ctx.fillStyle = bodyGradient;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
+  ctx.strokeStyle = darkenColor(color, 30);
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+
+  // Large flowing tail (animated)
+  ctx.save();
+  ctx.translate(-20, 0);
+  ctx.rotate(tailWag * 0.8);
+  const tailGradient = ctx.createRadialGradient(-10, 0, 0, -15, 0, 25);
+  tailGradient.addColorStop(0, lightenColor(color, 15));
+  tailGradient.addColorStop(0.6, color);
+  tailGradient.addColorStop(1, darkenColor(color, 20));
+
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-18, -22, -30, -18);
+  ctx.quadraticCurveTo(-22, 0, -30, 18);
+  ctx.quadraticCurveTo(-18, 22, 0, 0);
+  ctx.fillStyle = tailGradient;
+  ctx.globalAlpha = 0.85;
+  ctx.fill();
+  ctx.strokeStyle = darkenColor(color, 30);
   ctx.lineWidth = 1;
   ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.restore();
 
-  // Large flowing tail
+  // Dorsal fin
+  ctx.save();
+  ctx.translate(0, -12);
+  ctx.rotate(finWave * 0.7);
   ctx.beginPath();
-  ctx.moveTo(-20, 0);
-  ctx.quadraticCurveTo(-35, -20, -45, -15);
-  ctx.quadraticCurveTo(-40, 0, -45, 15);
-  ctx.quadraticCurveTo(-35, 20, -20, 0);
-  ctx.fillStyle = color;
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-6, -18, 6, -12);
+  ctx.closePath();
+  ctx.fillStyle = lightenColor(color, 15);
   ctx.globalAlpha = 0.8;
   ctx.fill();
-  ctx.stroke();
   ctx.globalAlpha = 1;
+  ctx.restore();
 
-  // Top fin
+  // Ventral fin
+  ctx.save();
+  ctx.translate(0, 10);
+  ctx.rotate(-finWave * 0.7);
   ctx.beginPath();
-  ctx.moveTo(0, -12);
-  ctx.quadraticCurveTo(-5, -25, 5, -20);
-  ctx.fillStyle = color;
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-5, 12, 5, 10);
+  ctx.closePath();
+  ctx.fillStyle = lightenColor(color, 10);
+  ctx.globalAlpha = 0.7;
   ctx.fill();
-  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  // Pectoral fin
+  ctx.save();
+  ctx.translate(8, 4);
+  ctx.rotate(-finWave * 1.2);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 6, 4, 0.2, 0, Math.PI * 2);
+  ctx.fillStyle = lightenColor(color, 20);
+  ctx.globalAlpha = 0.5;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.restore();
 
   // Eye
   ctx.beginPath();
-  ctx.arc(12, -5, 3, 0, Math.PI * 2);
+  ctx.arc(12, -5, 3.5, 0, Math.PI * 2);
   ctx.fillStyle = 'white';
   ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+  ctx.lineWidth = 0.5;
+  ctx.stroke();
   ctx.beginPath();
-  ctx.arc(12, -5, 1.5, 0, Math.PI * 2);
+  ctx.arc(12.5, -5, 1.6, 0, Math.PI * 2);
   ctx.fillStyle = 'black';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(11.5, -6, 0.8, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
   ctx.fill();
 }
 
-function drawGuppy(ctx: CanvasRenderingContext2D, color: string) {
-  // Small body
+function drawGuppy(ctx: CanvasRenderingContext2D, color: string, tailWag: number, finWave: number) {
+  const bodyGradient = ctx.createRadialGradient(3, -2, 0, 0, 0, 15);
+  bodyGradient.addColorStop(0, lightenColor(color, 25));
+  bodyGradient.addColorStop(0.6, color);
+  bodyGradient.addColorStop(1, darkenColor(color, 20));
+
+  // Body
   ctx.beginPath();
   ctx.ellipse(0, 0, 15, 10, 0, 0, Math.PI * 2);
-  ctx.fillStyle = color;
+  ctx.fillStyle = bodyGradient;
+  ctx.fill();
+  ctx.strokeStyle = darkenColor(color, 30);
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Fancy tail (fan-like)
+  ctx.save();
+  ctx.translate(-15, 0);
+  ctx.rotate(tailWag * 1.3);
+  const tailGradient = ctx.createRadialGradient(-5, 0, 0, -8, 0, 15);
+  tailGradient.addColorStop(0, lightenColor(color, 20));
+  tailGradient.addColorStop(1, darkenColor(color, 20));
+  
+  ctx.fillStyle = tailGradient;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-12, -12);
+  ctx.lineTo(-18, -6);
+  ctx.lineTo(-16, 0);
+  ctx.lineTo(-18, 6);
+  ctx.lineTo(-12, 12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = darkenColor(color, 30);
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+  
+  // Tail rays
+  ctx.strokeStyle = lightenColor(color, 30);
+  ctx.lineWidth = 0.6;
+  ctx.globalAlpha = 0.5;
+  for (let i = -8; i <= 8; i += 4) {
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-16, i);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  // Dorsal fin
+  ctx.save();
+  ctx.translate(-2, -8);
+  ctx.rotate(finWave);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-4, -8);
+  ctx.lineTo(4, -6);
+  ctx.closePath();
+  ctx.fillStyle = lightenColor(color, 20);
+  ctx.globalAlpha = 0.7;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  // Eye
+  ctx.beginPath();
+  ctx.arc(10, -4, 2.5, 0, Math.PI * 2);
+  ctx.fillStyle = 'white';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+  ctx.lineWidth = 0.4;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(10.5, -4, 1, 0, Math.PI * 2);
+  ctx.fillStyle = 'black';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(9.8, -4.8, 0.5, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  ctx.fill();
+}
+
+function drawNeonTetra(ctx: CanvasRenderingContext2D, tailWag: number, finWave: number) {
+  // Body gradient
+  const bodyGradient = ctx.createLinearGradient(-20, 0, 20, 0);
+  bodyGradient.addColorStop(0, '#7bd3ff');
+  bodyGradient.addColorStop(0.5, '#87ceeb');
+  bodyGradient.addColorStop(1, '#5ab0d8');
+
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 20, 8, 0, 0, Math.PI * 2);
+  ctx.fillStyle = bodyGradient;
   ctx.fill();
   ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
   ctx.lineWidth = 1;
   ctx.stroke();
 
-  // Fancy tail
+  // Neon stripe (glow effect)
+  ctx.save();
+  ctx.globalAlpha = 0.9;
+  ctx.strokeStyle = '#00ffff';
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(-15, 0);
-  ctx.lineTo(-25, -15);
-  ctx.lineTo(-22, 0);
-  ctx.lineTo(-25, 15);
-  ctx.closePath();
-  ctx.fillStyle = color;
-  ctx.fill();
+  ctx.moveTo(-15, -2);
+  ctx.lineTo(15, -2);
   ctx.stroke();
+  
+  ctx.globalAlpha = 0.6;
+  ctx.strokeStyle = '#80ffff';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(-15, -2);
+  ctx.lineTo(15, -2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Red stripe
+  ctx.strokeStyle = '#ff2d55';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-10, 2);
+  ctx.lineTo(12, 2);
+  ctx.stroke();
+
+  // Tail
+  ctx.save();
+  ctx.translate(-20, 0);
+  ctx.rotate(tailWag * 1.2);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-10, -7);
+  ctx.lineTo(-10, 7);
+  ctx.closePath();
+  ctx.fillStyle = '#7bd3ff';
+  ctx.fill();
+  ctx.strokeStyle = '#4a90b0';
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+  ctx.restore();
+
+  // Dorsal fin
+  ctx.save();
+  ctx.translate(-2, -7);
+  ctx.rotate(finWave);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-3, -6);
+  ctx.lineTo(3, -4);
+  ctx.closePath();
+  ctx.fillStyle = '#9be7ff';
+  ctx.globalAlpha = 0.7;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.restore();
 
   // Eye
   ctx.beginPath();
-  ctx.arc(10, -4, 2, 0, Math.PI * 2);
+  ctx.arc(12, -3, 2.5, 0, Math.PI * 2);
   ctx.fillStyle = 'white';
   ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+  ctx.lineWidth = 0.4;
+  ctx.stroke();
   ctx.beginPath();
-  ctx.arc(10, -4, 1, 0, Math.PI * 2);
+  ctx.arc(12.5, -3, 1, 0, Math.PI * 2);
   ctx.fillStyle = 'black';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(11.8, -3.8, 0.5, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
   ctx.fill();
 }
 
-function drawNeonTetra(ctx: CanvasRenderingContext2D) {
+function drawKoi(ctx: CanvasRenderingContext2D, color: string, tailWag: number, finWave: number) {
+  const bodyGradient = ctx.createRadialGradient(10, -8, 0, 0, 0, 35);
+  bodyGradient.addColorStop(0, lightenColor(color, 20));
+  bodyGradient.addColorStop(0.7, color);
+  bodyGradient.addColorStop(1, darkenColor(color, 25));
+
   // Body
   ctx.beginPath();
-  ctx.ellipse(0, 0, 20, 8, 0, 0, Math.PI * 2);
-  ctx.fillStyle = '#87ceeb';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
-  // Neon stripe
-  ctx.beginPath();
-  ctx.moveTo(-15, -3);
-  ctx.lineTo(15, -3);
-  ctx.strokeStyle = '#00ffff';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  // Tail
-  ctx.beginPath();
-  ctx.moveTo(-20, 0);
-  ctx.lineTo(-28, -8);
-  ctx.lineTo(-28, 8);
-  ctx.closePath();
-  ctx.fillStyle = '#87ceeb';
-  ctx.fill();
-
-  // Eye
-  ctx.beginPath();
-  ctx.arc(12, -3, 2, 0, Math.PI * 2);
-  ctx.fillStyle = 'white';
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(12, -3, 1, 0, Math.PI * 2);
-  ctx.fillStyle = 'black';
-  ctx.fill();
-}
-
-function drawKoi(ctx: CanvasRenderingContext2D, color: string) {
-  // Large body
-  ctx.beginPath();
   ctx.ellipse(0, 0, 35, 20, 0, 0, Math.PI * 2);
-  ctx.fillStyle = color;
+  ctx.fillStyle = bodyGradient;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = darkenColor(color, 30);
+  ctx.lineWidth = 1.2;
   ctx.stroke();
 
-  // Spots
-  ctx.beginPath();
-  ctx.arc(-10, 5, 8, 0, Math.PI * 2);
+  // Spots (irregular)
   ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+  ctx.beginPath();
+  ctx.ellipse(-12, 4, 9, 6, 0.3, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.beginPath();
-  ctx.arc(10, -5, 6, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(255, 100, 100, 0.7)';
+  ctx.beginPath();
+  ctx.ellipse(12, -6, 7, 5, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(255, 200, 150, 0.6)';
+  ctx.beginPath();
+  ctx.ellipse(-5, -8, 6, 4, 0.1, 0, Math.PI * 2);
   ctx.fill();
 
   // Tail
+  ctx.save();
+  ctx.translate(-35, 0);
+  ctx.rotate(tailWag * 1.1);
   ctx.beginPath();
-  ctx.moveTo(-35, 0);
-  ctx.quadraticCurveTo(-48, -18, -50, -22);
-  ctx.quadraticCurveTo(-42, 0, -50, 22);
-  ctx.quadraticCurveTo(-48, 18, -35, 0);
-  ctx.fillStyle = color;
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-12, -16, -22, -22);
+  ctx.quadraticCurveTo(-15, 0, -22, 22);
+  ctx.quadraticCurveTo(-12, 16, 0, 0);
+  ctx.fillStyle = lightenColor(color, 10);
+  ctx.globalAlpha = 0.85;
   ctx.fill();
+  ctx.globalAlpha = 1;
   ctx.stroke();
+  ctx.restore();
+
+  // Dorsal fin
+  ctx.save();
+  ctx.translate(-5, -18);
+  ctx.rotate(finWave);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-6, -16, 8, -12);
+  ctx.closePath();
+  ctx.fillStyle = lightenColor(color, 20);
+  ctx.globalAlpha = 0.7;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  // Pectoral fins
+  ctx.save();
+  ctx.translate(8, 8);
+  ctx.rotate(-finWave * 1.3);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 8, 5, 0.2, 0, Math.PI * 2);
+  ctx.fillStyle = lightenColor(color, 25);
+  ctx.globalAlpha = 0.6;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(8, -8);
+  ctx.rotate(finWave * 1.3);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 8, 5, -0.2, 0, Math.PI * 2);
+  ctx.fillStyle = lightenColor(color, 25);
+  ctx.globalAlpha = 0.6;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.restore();
 
   // Eye
   ctx.beginPath();
-  ctx.arc(22, -10, 4, 0, Math.PI * 2);
+  ctx.arc(22, -10, 4.2, 0, Math.PI * 2);
   ctx.fillStyle = 'white';
   ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+  ctx.lineWidth = 0.6;
+  ctx.stroke();
   ctx.beginPath();
-  ctx.arc(22, -10, 2, 0, Math.PI * 2);
+  ctx.arc(22.7, -10, 2.2, 0, Math.PI * 2);
   ctx.fillStyle = 'black';
   ctx.fill();
+  ctx.beginPath();
+  ctx.arc(21.5, -11, 1, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  ctx.fill();
+
+  // Scale shimmer
+  ctx.globalAlpha = 0.15;
+  ctx.strokeStyle = lightenColor(color, 40);
+  ctx.lineWidth = 1;
+  for (let i = -20; i <= 20; i += 6) {
+    ctx.beginPath();
+    ctx.arc(i, 0, 12, -0.7, 0.7);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
 }
 
 function drawDecoration(ctx: CanvasRenderingContext2D, decoration: Decoration) {
